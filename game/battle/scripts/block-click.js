@@ -106,7 +106,7 @@ function whack(cx, cy, damage)
     if(units[cur].x == cx && units[cur].y == cy && units[cur].is_alive)
     {
       units[current_act_unit].get_hurt(2, null, { ignoreArmor: true });
-      units[cur].armor = 0;
+      units[cur].armor -= Math.floor(units[cur].armor / 2);
       units[cur].blooding = true;
       units[cur].get_hurt(damage, current_act_unit);
       selected_operation = "";
@@ -171,7 +171,7 @@ function reinforce(target)
     units[target].attack += 1;
     units[target].speed += 1;
   }
-  units[target].reinforce = 5;
+  units[target].reinforce = BattleRules.REINFORCE_ROUNDS;
   selected_operation = "";
   units[current_act_unit].current_cooldown[1] = units[current_act_unit].cooldown[1];
   units_display_update();

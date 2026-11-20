@@ -7,6 +7,11 @@
     'use strict';
 
     const EXPERIENCE_THRESHOLDS = experience.thresholds;
+    const REINFORCE_ROUNDS = 3;
+
+    function reinforceRange(unit) {
+        return unit.max_range + 2;
+    }
 
     function requireUnit(state, id) {
         if (!Number.isInteger(id) || !state.units[id]) throw new RangeError('Unknown battle unit');
@@ -91,5 +96,5 @@
         return { state: next, events, died: true };
     }
 
-    return { EXPERIENCE_THRESHOLDS, resolveDamage, gainExperience };
+    return { EXPERIENCE_THRESHOLDS, REINFORCE_ROUNDS, reinforceRange, resolveDamage, gainExperience };
 });

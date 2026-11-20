@@ -150,7 +150,7 @@ class Player extends Commander
             }
           case "whack":
             {
-              let hover_text = '向死则生\n是否结束回合:是\n冷却:' + units[current_act_unit].cooldown[1] + '\n剩余冷却:' + units[current_act_unit].current_cooldown[1] + '\n最大施法范围:' + units[current_act_unit].max_range + '\n消耗自己2点生命,对目标发动强力攻击,清除对方当前一半的护甲值后,造成' + (units[current_act_unit].attack + 2) + '点伤害,并使对方流血.(流血效果:每回合结束时受到2点伤害)';
+              let hover_text = '向死则生\n是否结束回合:是\n冷却:' + units[current_act_unit].cooldown[1] + '\n剩余冷却:' + units[current_act_unit].current_cooldown[1] + '\n最大施法范围:' + units[current_act_unit].max_range + '\n消耗自己2点生命,对目标发动强力攻击,清除对方当前一半的护甲值（清除量向下取整）后,造成' + (units[current_act_unit].attack + 2) + '点伤害,并使对方流血.(流血效果:每回合结束时受到2点伤害)';
               if(units[current_act_unit].current_cooldown[1] > 0)
               {
                 hover_text += '\n当前不可用 原因:冷却中';
@@ -182,7 +182,7 @@ class Player extends Commander
             }
           case "buff":
             {
-              let hover_text = '昆仑护体仙术\n是否结束回合:是\n冷却:' + units[current_act_unit].cooldown[1] + '\n剩余冷却:' + units[current_act_unit].current_cooldown[1] + '\n最大施法范围:' + (units[current_act_unit].max_range + 2) + '\n修复队友全部护甲，恢复2点生命并净化负面效果。护体期间攻击和速度各加1，初始5层，每轮结束减少1层。再次施放时刷新至5层，属性加成不叠加。';
+              let hover_text = '昆仑护体仙术\n是否结束回合:是\n冷却:' + units[current_act_unit].cooldown[1] + '\n剩余冷却:' + units[current_act_unit].current_cooldown[1] + '\n最大施法范围:' + BattleRules.reinforceRange(units[id]) + '\n修复队友全部护甲，恢复2点生命并净化负面效果。护体期间攻击和速度各加1，持续' + BattleRules.REINFORCE_ROUNDS + '回合。再次施放时刷新持续时间，属性加成不叠加。';
               if(units[current_act_unit].current_cooldown[1] > 0)
               {
                 hover_text += '\n当前不可用 原因:冷却中';

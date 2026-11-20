@@ -54,29 +54,30 @@ function selected_defend()
   if(!can_player_act()) return;
   selected_operation = "defend";
   reset_mask();
-  let armor_change_value = 4;
-  if(units[current_act_unit].level >= 6)
+  const unit = units[current_act_unit];
+  if(unit.defending)
   {
-    armor_change_value += 2;
-  }
-  if(units[current_act_unit].defending == true)
-  {
-    units[current_act_unit].defending = false;
-    units[current_act_unit].max_armor -= armor_change_value;
-    if(units[current_act_unit].armor > units[current_act_unit].max_armor)
+    unit.defending = false;
+    unit.max_armor -= unit.shieldArmorBonus;
+    unit.shieldArmorBonus = 0;
+    if(unit.armor > unit.max_armor)
     {
-      units[current_act_unit].armor = units[current_act_unit].max_armor;
+      unit.armor = unit.max_armor;
     }
-    units[current_act_unit].speed += 1;
+    unit.speed += 1;
+    unit.attack += 1;
     units_display_update();
     load_items();
+    unit.commander.initial_UI(current_act_unit);
   }
   else
   {
-    units[current_act_unit].defending = true;
-    units[current_act_unit].max_armor += armor_change_value;
-    units[current_act_unit].armor = units[current_act_unit].max_armor;
-    units[current_act_unit].speed -= 1;
+    unit.defending = true;
+    unit.shieldArmorBonus = unit.level >= 6 ? 6 : 4;
+    unit.max_armor += unit.shieldArmorBonus;
+    unit.armor = unit.max_armor;
+    unit.speed -= 1;
+    unit.attack -= 1;
     units_display_update();
     load_items();
     document.getElementById("selected_box").innerHTML = '';
@@ -222,7 +223,7 @@ function selected_buff()
     for(let j = 0; j < width; j++)
     {
       let distance = manhattan_distance_cal(i, j, units[current_act_unit].x, units[current_act_unit].y);
-      if(distance <= units[current_act_unit].max_range)
+      if(distance <= BattleRules.reinforceRange(units[current_act_unit]))
       {
         let flag = false;
         for(let cur = 0; cur < units_count; cur++)

@@ -127,13 +127,14 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   console.log('PASS  moved actors can return to attack, finish in reverse order, gray once and reset next round');
 
   await startBattle(1, true);
-  await evaluate('units[0].health = 20; units[2].cooldown[1] = 1; units_display_update()');
+  await evaluate('units[0].health = 20; units[2].cooldown[1] = 1; units[2].y = 6; units_display_update()');
   const [baseAttack, baseSpeed] = await evaluate('[units[0].attack, units[0].speed]');
   await portrait(2);
   await click('#operation_hover_initial_mask img[onclick="selected_buff()"]');
+  assert.equal(await evaluate('document.querySelector(\'#mask img[id="3_2"]\')'), null, 'An ally six cells away is out of range');
   await click('#mask img[id="4_2"]');
   assert.deepEqual(await evaluate('[current_act_unit, units[0].health, units[0].reinforce, has_unit_acted(units[2]), has_unit_acted(units[0])]'),
-    [2,22,5,true,false], 'Clicking a friendly skill target must cast instead of selecting its actor');
+    [2,22,3,true,false], 'A friendly target at max_range + 2 receives three rounds of protection');
   await active(0);
   await click('#operation_hover_initial_mask_1');
   await click('#mask img[id="3_2"]');
@@ -149,19 +150,39 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   }
   await active(0);
   const protection = () => evaluate('[units[0].reinforce, units[0].attack, units[0].speed]');
-  assert.deepEqual(await protection(), [4, baseAttack + 1, baseSpeed + 1]);
+  assert.deepEqual(await protection(), [2, baseAttack + 1, baseSpeed + 1]);
   await portrait(2);
   await click('#operation_hover_initial_mask img[onclick="selected_buff()"]');
   await click('#mask img[id="4_2"]');
-  assert.deepEqual(await protection(), [5, baseAttack + 1, baseSpeed + 1]);
-  for (let remaining = 4; remaining >= 0; remaining--) {
+  assert.deepEqual(await protection(), [3, baseAttack + 1, baseSpeed + 1]);
+  for (let remaining = 2; remaining >= 0; remaining--) {
     await evaluate('apply_end_round_effects()');
     const bonus = remaining > 0 ? 1 : 0;
     assert.deepEqual(await protection(), [remaining, baseAttack + bonus, baseSpeed + bonus]);
   }
   await evaluate('apply_end_round_effects()');
   assert.deepEqual(await protection(), [0, baseAttack, baseSpeed]);
-  console.log('PASS  recasting protection refreshes five layers and its single stat bonus expires exactly once');
+  console.log('PASS  recasting protection refreshes three rounds and its single stat bonus expires exactly once');
+
+  await active(0);
+  const shield = '#operation_hover_initial_mask img[onclick="selected_defend()"]';
+  const shieldStats = () => evaluate('[units[0].attack, units[0].speed, units[0].max_armor, units[0].armor]');
+  await evaluate('units[0].level = 5');
+  await click(shield);
+  assert.deepEqual(await shieldStats(), [baseAttack - 1, baseSpeed - 1, 4, 4]);
+  await active(1);
+  await skip();
+  for (const enemy of [3, 4]) {
+    await active(enemy, 'confirmation');
+    await click('#operation_hover_initial_mask_0');
+  }
+  await active(0);
+  await evaluate('units[0].level = 6');
+  await click(shield);
+  assert.deepEqual(await shieldStats(), [baseAttack, baseSpeed, 0, 0]);
+  await active(0);
+  await click(shield);
+  assert.deepEqual(await shieldStats(), [baseAttack - 1, baseSpeed - 1, 6, 6]);
 
   await startBattle(3);
   await active(0, 'confirmation');

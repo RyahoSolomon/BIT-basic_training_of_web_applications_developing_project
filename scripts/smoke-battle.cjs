@@ -221,7 +221,7 @@ async function smoke({ evaluate, click, page, open }) {
     hero.health = 2;
     hero.armor = 7;
     target.health = 5;
-    target.armor = 4;
+    target.armor = 5;
     current_act_unit = heroId;
     whack(target.x, target.y, 3);
     return {hero: {health: hero.health, armor: hero.armor, alive: hero.is_alive},
@@ -229,7 +229,7 @@ async function smoke({ evaluate, click, page, open }) {
       deaths: announcement_list.filter(text => text.includes(hero.name_cn + '在战场上陨落了')).length};
   })()`);
   assert.deepEqual(whackResult.hero, {health: 0, armor: 7, alive: false});
-  assert.deepEqual(whackResult.target, {health: 2, armor: 0, alive: true, blooding: true});
+  assert.deepEqual(whackResult.target, {health: 5, armor: 0, alive: true, blooding: true});
   assert.equal(whackResult.deaths, 1);
   await page(battlePage);
   console.log('PASS  terrain and whack self-damage bypass armor and settle death once');
