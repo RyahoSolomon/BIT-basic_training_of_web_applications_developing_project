@@ -182,7 +182,7 @@ class Player extends Commander
             }
           case "buff":
             {
-              let hover_text = '昆仑护体仙术\n是否结束回合:是\n冷却:' + units[current_act_unit].cooldown[1] + '\n剩余冷却:' + units[current_act_unit].current_cooldown[1] + '\n最大施法范围:' + (units[current_act_unit].max_range + 2) + '\n为指定位置上的队友释放昆仑护体仙术,修复其全部护甲,恢复其2点生命,净化其所有负面效果,为其提供强化效果3回合(强化效果:持续时间内攻击和速度各加1)';
+              let hover_text = '昆仑护体仙术\n是否结束回合:是\n冷却:' + units[current_act_unit].cooldown[1] + '\n剩余冷却:' + units[current_act_unit].current_cooldown[1] + '\n最大施法范围:' + (units[current_act_unit].max_range + 2) + '\n修复队友全部护甲，恢复2点生命并净化负面效果。护体期间攻击和速度各加1，初始5层，每轮结束减少1层。再次施放时刷新至5层，属性加成不叠加。';
               if(units[current_act_unit].current_cooldown[1] > 0)
               {
                 hover_text += '\n当前不可用 原因:冷却中';

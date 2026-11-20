@@ -127,7 +127,8 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   console.log('PASS  moved actors can return to attack, finish in reverse order, gray once and reset next round');
 
   await startBattle(1, true);
-  await evaluate('units[0].health = 20; units_display_update()');
+  await evaluate('units[0].health = 20; units[2].cooldown[1] = 1; units_display_update()');
+  const [baseAttack, baseSpeed] = await evaluate('[units[0].attack, units[0].speed]');
   await portrait(2);
   await click('#operation_hover_initial_mask img[onclick="selected_buff()"]');
   await click('#mask img[id="4_2"]');
@@ -139,6 +140,28 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   assert.deepEqual(await evaluate('[current_act_unit, units[1].health, has_unit_acted(units[0]), has_unit_acted(units[1])]'),
     [0,26,true,false], 'An attack target keeps priority over avatar selection, including friendly fire');
   console.log('PASS  friendly skill and attack targets retain priority over portrait switching');
+
+  await active(1);
+  await skip();
+  for (const enemy of [3, 4]) {
+    await active(enemy, 'confirmation');
+    await click('#operation_hover_initial_mask_0');
+  }
+  await active(0);
+  const protection = () => evaluate('[units[0].reinforce, units[0].attack, units[0].speed]');
+  assert.deepEqual(await protection(), [4, baseAttack + 1, baseSpeed + 1]);
+  await portrait(2);
+  await click('#operation_hover_initial_mask img[onclick="selected_buff()"]');
+  await click('#mask img[id="4_2"]');
+  assert.deepEqual(await protection(), [5, baseAttack + 1, baseSpeed + 1]);
+  for (let remaining = 4; remaining >= 0; remaining--) {
+    await evaluate('apply_end_round_effects()');
+    const bonus = remaining > 0 ? 1 : 0;
+    assert.deepEqual(await protection(), [remaining, baseAttack + bonus, baseSpeed + bonus]);
+  }
+  await evaluate('apply_end_round_effects()');
+  assert.deepEqual(await protection(), [0, baseAttack, baseSpeed]);
+  console.log('PASS  recasting protection refreshes five layers and its single stat bonus expires exactly once');
 
   await startBattle(3);
   await active(0, 'confirmation');

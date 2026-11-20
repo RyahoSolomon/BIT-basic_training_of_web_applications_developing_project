@@ -166,9 +166,12 @@ function reinforce(target)
   {
     units[target].health = units[target].max_health;
   }
-  units[target].reinforce += 5;
-  units[target].attack += 1;
-  units[target].speed += 1;
+  if(units[target].reinforce === 0)
+  {
+    units[target].attack += 1;
+    units[target].speed += 1;
+  }
+  units[target].reinforce = 5;
   selected_operation = "";
   units[current_act_unit].current_cooldown[1] = units[current_act_unit].cooldown[1];
   units_display_update();
