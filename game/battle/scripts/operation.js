@@ -1,31 +1,32 @@
+function* basic_attack_cells(unit, fromX, fromY)
+{
+  for(let x = 0; x < height; x++)
+  {
+    for(let y = 0; y < width; y++)
+    {
+      const distance = manhattan_distance_cal(fromX, fromY, x, y);
+      if(distance < unit.min_range || distance > unit.max_range) continue;
+      // 移动预览时，行动角色按预定落点计算占位。
+      const occupied = distance === 0 || units.some(other =>
+        other !== unit && other.is_alive && other.x === x && other.y === y);
+      yield { x, y, occupied };
+    }
+  }
+}
+
 function selected_attack(id)
 {
   if(!can_player_act()) return;
   selected_operation = "attack";
   reset_mask();
   let mask_innerhtml = '';
-  for(let i = 0; i < height; i++)
+  for(const {x, y, occupied} of basic_attack_cells(units[id], units[id].x, units[id].y))
   {
-    for(let j = 0; j < width; j++)
-    {
-      let distance = manhattan_distance_cal(i,j,units[id].x,units[id].y);
-      if(distance >= units[id].min_range && distance <= units[id].max_range)
-      {
-        let flag = false;
-        for(let cur = 0; cur < units_count; cur++)
-        {
-          if(units[cur].x == i && units[cur].y == j && units[cur].is_alive)
-          {
-            mask_innerhtml += '<img src = "assets/images/mask/can-attack.png" id = "' + i + '_' + j + '" onclick = "click_block(' + i + ',' + j +')" class = "mask_img clickable_mask" onmouseenter = "load_hover_mask(' + i + ',' + j + ')" onmouseleave = "delete_hover_mask(' + i + ',' + j + ')" title = "在攻击范围内\n攻击此单位">';
-            flag = true;
-          }
-        }
-        if(!flag)
-        {
-          mask_innerhtml += '<img src = "assets/images/mask/touchable.png" id ="' + i + '_' + j + '" class = "mask_img" onmouseenter = "load_hover_mask(' + i + ',' + j + ')" onmouseleave = "delete_hover_mask(' + i + ',' + j + ')" title = "在攻击范围内\n无法发动攻击:此单元格上无单位">';
-        }
-      }
-    }
+    const action = occupied ? `class="mask_img clickable_mask" onclick="click_block(${x},${y})"` : 'class="mask_img"';
+    mask_innerhtml += `<img src="assets/images/mask/${occupied ? 'can-attack' : 'touchable'}.png"
+      id="${x}_${y}" ${action} onmouseenter="load_hover_mask(${x},${y})"
+      onmouseleave="delete_hover_mask(${x},${y})"
+      title="在攻击范围内\n${occupied ? '攻击此单位' : '无法发动攻击:此单元格上无单位'}">`;
   }
   document.getElementById("mask").innerHTML = mask_innerhtml;
   load_mask();
@@ -36,7 +37,8 @@ function selected_move(id)
   if(!can_player_act()) return;
   selected_operation = "move";
   const destinations = MovementRules.findReachableCells(read_battle_state(), id);
-  document.getElementById("mask").innerHTML = destinations.map(create_move_mask).join('');
+  document.getElementById("mask").innerHTML = destinations.map(create_move_mask).join('') +
+    '<div id="move_attack_preview" aria-hidden="true"></div>';
   load_mask();
 }
 
@@ -45,7 +47,7 @@ function create_move_mask(cell)
   const { x, y } = cell;
   return `<img src="assets/images/mask/can-move-on.png" id="${x}_${y}"
     onclick="click_block(${x},${y})" class="mask_img clickable_mask"
-    onmouseenter="load_hover_mask(${x},${y})" onmouseleave="delete_hover_mask(${x},${y})"
+    onmouseenter="show_move_attack_preview(${x},${y})" onmouseleave="clear_move_attack_preview()"
     title="移动到(${y + 1},${x + 1})">`;
 }
 

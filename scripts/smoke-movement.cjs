@@ -4,7 +4,7 @@ const { withBrowser } = require('./smoke-browser.cjs');
 
 const battlePage = 'game/battle/index.html';
 
-async function smoke({ evaluate, pointerClick, page, open, until }) {
+async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   async function click(selector) {
     await until('clickable image ' + selector, () => evaluate(`(() => {
       const element = document.querySelector(${JSON.stringify(selector)});
@@ -122,7 +122,42 @@ async function smoke({ evaluate, pointerClick, page, open, until }) {
   assert.deepEqual(corridor.rejected, Array.from({length: 4}, () => [4, 1, false]));
   assert.deepEqual(corridor.stale, [4, 1, false]);
 
+  async function hoverCell(x, y) {
+    const point = await evaluate(`(() => {
+      const cell = document.getElementById("hover_initial_mask_${x}_${y}");
+      cell.scrollIntoView({block: "center"});
+      const rect = cell.getBoundingClientRect();
+      return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+    })()`);
+    await cdp.send('Input.dispatchMouseEvent', {type: 'mouseMoved', ...point});
+  }
+  const preview = () => evaluate(`Array.from(document.querySelectorAll('#move_attack_preview img'),
+    img => [(parseInt(img.style.top) + 720) / 64, parseInt(img.style.left) / 64, img.src.split('/').pop()])`);
+  const meleeRange = await evaluate('[units[0].min_range, units[0].max_range]');
+  await evaluate('Object.assign(units[0], {min_range: 2, max_range: 4})');
+  await hoverCell(4, 3);
+  const ranged = await preview();
+  const expectedRanged = [];
+  const [rows, cols] = await evaluate('[height, width]');
+  for (let x = 0; x < rows; x++) {
+    for (let y = 0; y < cols; y++) {
+      const distance = Math.abs(x - 4) + Math.abs(y - 3);
+      if (distance >= 2 && distance <= 4) {
+        expectedRanged.push([x, y, x === 4 && y === 5 ? 'can-attack.png' : 'touchable.png']);
+      }
+    }
+  }
+  assert.deepEqual(ranged, expectedRanged, 'Hover respects minimum range, map edges and the vacated origin');
+  assert.deepEqual(await evaluate('[units[0].x, units[0].y, have_moved]'), [4, 1, false]);
+  await hoverCell(4, 5);
+  assert.deepEqual(await preview(), [], 'Hovering an occupied destination clears the range');
+  await evaluate(`[units[0].min_range, units[0].max_range] = ${JSON.stringify(meleeRange)}`);
+  await hoverCell(4, 3);
+  await hoverCell(4, 4);
+  const melee = await preview();
+  assert.ok(melee.length > 0);
   await click('#mask img[id="4_4"]');
+  assert.deepEqual(await preview(), [], 'Moving clears the preview');
   assert.deepEqual(await evaluate('({x: units[0].x, y: units[0].y, moved: have_moved, current: current_act_unit})'),
     {x: 4, y: 4, moved: true, current: 0});
   assert.equal(await evaluate('document.getElementById("operation_hover_initial_mask_0").getAttribute("onclick")'), null);
@@ -131,6 +166,9 @@ async function smoke({ evaluate, pointerClick, page, open, until }) {
   await evaluate('selected_move(0); click_block(4, 3);');
   assert.deepEqual(await evaluate('[units[0].x, units[0].y]'), [4, 4]);
   await click('#operation_hover_initial_mask_1');
+  assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('#mask .mask_img'),
+    img => [...img.id.split('_').map(Number), img.src.split('/').pop()])`), melee,
+    'Actual attack targets match the last hovered destination');
   await click('#mask img[id="4_5"]');
   assert.equal(await evaluate('units[2].health'), 7, 'The player can still attack after moving');
   await until('next living player after attack', () => evaluate('current_act_unit === 1'));

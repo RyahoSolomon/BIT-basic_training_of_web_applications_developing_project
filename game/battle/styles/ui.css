@@ -35,6 +35,12 @@
   color: yellow;
 }
 
+#move_attack_preview img
+{
+  position: absolute;
+  pointer-events: none;
+}
+
 #hover_mask
 {
   height: 0;

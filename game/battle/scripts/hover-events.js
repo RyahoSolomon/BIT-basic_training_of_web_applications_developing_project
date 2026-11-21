@@ -13,6 +13,25 @@ function delete_hover_mask(i, j)
   //console.log("鼠标移出(" + i + ',' + j + ')');
 }
 
+function show_move_attack_preview(x, y)
+{
+  load_hover_mask(x, y);
+  let html = '';
+  for(const cell of basic_attack_cells(units[current_act_unit], x, y))
+  {
+    const mask = cell.occupied ? 'can-attack' : 'touchable';
+    html += `<img src="assets/images/mask/${mask}.png" alt=""
+      style="left:${cell.y * 64}px; top:${cell.x * 64 - 720}px">`;
+  }
+  document.getElementById('move_attack_preview').innerHTML = html;
+}
+
+function clear_move_attack_preview()
+{
+  delete_hover_mask();
+  document.getElementById('move_attack_preview').replaceChildren();
+}
+
 function load_operation_hover_mask(i)
 {
   document.getElementById("hover_mask").innerHTML = '<img src = "assets/images/mask/operation-hover-mask.png" id = "operation_hover_mask" height = "96" width = "96">';
