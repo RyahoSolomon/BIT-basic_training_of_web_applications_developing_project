@@ -142,12 +142,12 @@ async function smoke(browser) {
     assert.ok((await evaluate('document.getElementById("task_book").textContent')).includes(playerName));
     await click('#mission_confirm_button');
     const hero = await evaluate(`(() => {
-      const hero = units.find(unit => unit.name === 'user');
+      const hero = read_battle_state().units.find(unit => unit.name === 'user');
       return { name: hero.name_cn, title: document.getElementById('hover_initial_mask_' + hero.x + '_' + hero.y).title };
     })()`);
     assert.equal(hero.name, playerName);
     assert.ok(hero.title.includes(playerName));
-    await evaluate('units.find(unit => unit.name === "user").get_hurt(999)');
+    await evaluate('read_battle_state().units.find(unit => unit.name === "user").get_hurt(999)');
     assert.ok((await evaluate('document.getElementById("announcement").textContent')).includes(playerName + '在战场上陨落了'));
     console.log('PASS  chosen name appears in real dialogue, battle mission, unit tooltip and death announcement');
 

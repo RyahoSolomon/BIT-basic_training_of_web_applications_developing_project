@@ -20,15 +20,11 @@ class Item
 
 class Trap extends Item
 {
-  constructor(attack,owner)
+  constructor(attack, ownerId)
   {
     //调用父类构造函数
     super();
-    this.owner = 0;
-    if(owner != null)
-    {
-      this.owner = owner;
-    }
+    this.ownerId = ownerId;
     //初始化成员变量
     this.type = "trap";
     this.icon = "assets/images/item/trap.png";
@@ -39,18 +35,12 @@ class Trap extends Item
   }
   effect()
   {
-    //搜索并实现伤害单元格上的单位
-    for(let i = 0; i < units_count; i++)
-    {
-      if(units[i].is_alive && units[i].x == this.x && units[i].y == this.y)
-      {
-        units[i].armor = 0;
-        units[i].get_hurt(this.attack, this.owner);
-        units[i].blooding = true;
-        this.rest_existing_turn = 0;
-        break;
-      }
-    }
+    const unit = living_unit_at(this.x, this.y);
+    if (!unit) return;
+    unit.armor = 0;
+    unit.get_hurt(this.attack, this.ownerId);
+    if (unit.is_alive) unit.blooding = true;
+    this.rest_existing_turn = 0;
   }
 }
 
@@ -71,17 +61,13 @@ class Diary extends Item
     {
       return;
     }
-    for(let i = 0; i < units_count; i++)
-    {
-      if(units[i].x == this.x && units[i].y == this.y && units[i].commander_type == "player" && units[i].is_alive)
-      {
-        if (!battle_save_is_current()) return;
-        current_info.hidden_clue_god = true;
-        loadPlots();
-        this.rest_existing_turn = 0;
-        this.visible = false;
-        localStorage.setItem("current",JSON.stringify(current_info));
-      }
+    if (living_unit_at(this.x, this.y)?.commander_type === "player") {
+      if (!battle_save_is_current()) return;
+      current_info.hidden_clue_god = true;
+      loadPlots();
+      this.rest_existing_turn = 0;
+      this.visible = false;
+      localStorage.setItem("current",JSON.stringify(current_info));
     }
   }
 }
@@ -103,12 +89,8 @@ class Trigger extends Item
     {
       return;
     }
-    for(let i = 0; i < units_count; i++)
-    {
-      if(units[i].x == this.x && units[i].y == this.y && units[i].commander_type == "player" && units[i].is_alive)
-      {
-        loadPlots();
-      }
+    if (living_unit_at(this.x, this.y)?.commander_type === "player") {
+      loadPlots();
     }
   }
 }
@@ -134,17 +116,9 @@ class Fire extends Item
   }
   effect()
   {
-    for(let i = 0; i < units_count; i++)
-    {
-      if(units[i].x == this.x && units[i].y == this.y)
-      {
-        if(units[i].side == 0 && units[i].is_alive)
-        {
-          units[i].get_hurt(2);
-        }
-        break;
-      }
-    }
+    const unit = living_unit_at(this.x, this.y);
+    if (unit?.side !== 0) return;
+    unit.get_hurt(2);
   }
 }
 
@@ -169,17 +143,9 @@ class Earthquake extends Item
   }
   effect()
   {
-    for(let i = 0; i < units_count; i++)
-    {
-      if(units[i].x == this.x && units[i].y == this.y)
-      {
-        if(units[i].side == 0 && units[i].is_alive)
-        {
-          units[i].get_hurt(units[i].armor + units[i].health + 1);
-        }
-        break;
-      }
-    }
+    const unit = living_unit_at(this.x, this.y);
+    if (unit?.side !== 0) return;
+    unit.get_hurt(unit.armor + unit.health + 1);
   }
 }
 
@@ -205,18 +171,10 @@ class Thunder extends Item
   }
   effect()
   {
-    for(let i = 0; i < units_count; i++)
-    {
-      if(units[i].x == this.x && units[i].y == this.y)
-      {
-        if(units[i].side == 0 && units[i].is_alive)
-        {
-          this.triggered = true;
-          this.rest_existing_turn = 0;
-        }
-        break;
-      }
-    }
+    const unit = living_unit_at(this.x, this.y);
+    if (unit?.side !== 0) return;
+    this.triggered = true;
+    this.rest_existing_turn = 0;
   }
 }
 
@@ -242,18 +200,10 @@ class Swamp extends Item
   }
   effect()
   {
-    for(let i = 0; i < units_count; i++)
-    {
-      if(units[i].x == this.x && units[i].y == this.y)
-      {
-        if(units[i].side == 0 && units[i].is_alive)
-        {
-          this.triggered = true;
-          this.rest_existing_turn = 0;
-        }
-        break;
-      }
-    }
+    const unit = living_unit_at(this.x, this.y);
+    if (unit?.side !== 0) return;
+    this.triggered = true;
+    this.rest_existing_turn = 0;
   }
 }
 

@@ -19,7 +19,7 @@ function enemy(overrides = {}) {
 }
 
 function battle(units, overrides = {}) {
-  return { units, spiritCount: 0, achievements: { ach3: false, ach7: false }, ...overrides };
+  return { units: units.map((unit, uuid) => ({uuid, ...unit})), spiritCount: 0, achievements: { ach3: false, ach7: false }, ...overrides };
 }
 
 function freeze(value) {
@@ -97,7 +97,7 @@ test('a dead spirit cannot award repeated kills or experience from later damage'
   }
 });
 
-test('eight spirit kills require eight distinct living units, even when summoned units lack uuid', () => {
+test('eight spirit kills require eight distinct living units', () => {
   let state = battle([player(), ...Array.from({ length: 8 }, () => enemy({ name: 'spirit', health: 1, armor: 0, exp: 0 }))]);
   for (let targetId = 1; targetId <= 8; targetId++) {
     state = resolveDamage(state, { targetId, amount: 1 }).state;
@@ -125,15 +125,17 @@ test('enemy kill rewards the player source and shares rounded-down experience on
   assert.deepEqual(initial.units.map(unit => unit.exp), [0, 0, 0, 9, 11]);
 });
 
-test('a dead player source still receives its trap kill experience under the existing rules', () => {
+test('a dead player source still receives its trap kill experience by stable ID after the snapshot is reordered', () => {
   const initial = battle([
-    player({ is_alive: false, health: 0 }),
+    player({ uuid: 51, is_alive: false, health: 0 }),
     player({ name: 'yuanlan' }),
-    enemy({ health: 1, armor: 0, exp: 8 }),
+    enemy({ uuid: 29, health: 1, armor: 0, exp: 8 }),
   ]);
-  const result = resolveDamage(initial, { targetId: 2, amount: 1, sourceId: 0 });
-  assert.equal(result.state.units[0].exp, 8);
-  assert.equal(result.state.units[0].is_alive, false);
+  initial.units.reverse();
+  const result = resolveDamage(initial, { targetId: 29, amount: 1, sourceId: 51 });
+  assert.deepEqual(result.events, [{type: 'unit-died', unitId: 29}]);
+  assert.equal(result.state.units[2].exp, 8);
+  assert.equal(result.state.units[2].is_alive, false);
   assert.equal(result.state.units[1].exp, 2);
 });
 

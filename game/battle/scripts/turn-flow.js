@@ -10,7 +10,7 @@ const TURN_DELAY_MS = 300;
 
 function can_player_act() {
     return !battle_turn_flow.suspended && battle_turn_flow.phase === 'player' &&
-        battle_turn_flow.actor === units[current_act_unit] && battle_turn_flow.actor.is_alive &&
+        battle_turn_flow.actor === battleRoster.all.get(current_act_unit) && battle_turn_flow.actor.is_alive &&
         !has_unit_acted(battle_turn_flow.actor);
 }
 
@@ -19,7 +19,7 @@ function has_unit_acted(unit) {
 }
 
 function can_select_player_unit(id) {
-    const unit = units[id];
+    const unit = battleRoster.all.get(id);
     return can_player_act() && !!unit && unit.is_alive && unit.commander_type === 'player' &&
         !has_unit_acted(unit) && !document.querySelector(
             '#plot > *, #achievement_popup > *, dialog[open]');
@@ -33,8 +33,7 @@ function select_player_unit(id) {
 }
 
 function select_player_unit_at(x, y) {
-    const id = units.findIndex(unit => unit.is_alive && unit.x === x && unit.y === y);
-    return select_player_unit(id);
+    return select_player_unit(living_unit_at(x, y)?.uuid);
 }
 
 function clear_turn_controls() {
@@ -49,7 +48,7 @@ function clear_turn_controls() {
 function start_turn() {
     const flow = battle_turn_flow;
     if (flow.suspended || flow.phase === 'waiting' || flow.phase === 'ended') return;
-    const actor = units[current_act_unit];
+    const actor = battleRoster.all.get(current_act_unit);
     if (!actor || !actor.is_alive || has_unit_acted(actor)) return;
     // 重复开始不能重置玩家移动次数，也不能让同一电脑单位再攻击一次。
     if (flow.phase !== 'ready' && flow.actor === actor) return;
@@ -72,7 +71,7 @@ function start_turn() {
 
 function begin_computer_action() {
     const flow = battle_turn_flow;
-    if (flow.suspended || flow.phase !== 'computer' || flow.actor !== units[current_act_unit]) return false;
+    if (flow.suspended || flow.phase !== 'computer' || flow.actor !== battleRoster.all.get(current_act_unit)) return false;
     flow.phase = 'acting';
     return true;
 }
@@ -111,7 +110,7 @@ function end_turn() {
 
 function finish_current_turn() {
     if (settle_battle()) return;
-    battle_turn_flow.completed.add(units[current_act_unit]);
+    battle_turn_flow.completed.add(battleRoster.all.get(current_act_unit));
     battle_turn_flow.phase = 'waiting';
     clear_turn_controls();
     units_display_update();
@@ -152,7 +151,10 @@ function schedule_next_turn(delay = TURN_DELAY_MS) {
 }
 
 function next_pending_unit() {
-    return units.findIndex(unit => unit.is_alive && !has_unit_acted(unit));
+    for (const unit of battleRoster.field) {
+        if (!has_unit_acted(unit)) return unit.uuid;
+    }
+    return -1;
 }
 
 function stop_turn_flow() {

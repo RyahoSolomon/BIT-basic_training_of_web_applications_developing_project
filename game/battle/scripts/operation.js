@@ -7,8 +7,7 @@ function* basic_attack_cells(unit, fromX, fromY)
       const distance = manhattan_distance_cal(fromX, fromY, x, y);
       if(distance < unit.min_range || distance > unit.max_range) continue;
       // 移动预览时，行动角色按预定落点计算占位。
-      const occupied = distance === 0 || units.some(other =>
-        other !== unit && other.is_alive && other.x === x && other.y === y);
+      const occupied = distance === 0 || Boolean(living_unit_at(x, y, unit));
       yield { x, y, occupied };
     }
   }
@@ -17,10 +16,11 @@ function* basic_attack_cells(unit, fromX, fromY)
 function selected_attack(id)
 {
   if(!can_player_act()) return;
+  const unit = battleRoster.all.get(id);
   selected_operation = "attack";
   reset_mask();
   let mask_innerhtml = '';
-  for(const {x, y, occupied} of basic_attack_cells(units[id], units[id].x, units[id].y))
+  for(const {x, y, occupied} of basic_attack_cells(unit, unit.x, unit.y))
   {
     const action = occupied ? `class="mask_img clickable_mask" onclick="click_block(${x},${y})"` : 'class="mask_img"';
     mask_innerhtml += `<img src="assets/images/mask/${occupied ? 'can-attack' : 'touchable'}.png"
@@ -36,7 +36,7 @@ function selected_move(id)
 {
   if(!can_player_act()) return;
   selected_operation = "move";
-  const destinations = MovementRules.findReachableCells(read_battle_state(), id);
+  const destinations = MovementRules.findReachableCells(read_field_state(), id);
   document.getElementById("mask").innerHTML = destinations.map(create_move_mask).join('') +
     '<div id="move_attack_preview" aria-hidden="true"></div>';
   load_mask();
@@ -56,7 +56,7 @@ function selected_defend()
   if(!can_player_act()) return;
   selected_operation = "defend";
   reset_mask();
-  const unit = units[current_act_unit];
+  const unit = battleRoster.all.get(current_act_unit);
   if(unit.defending)
   {
     unit.defending = false;
@@ -92,12 +92,13 @@ function selected_defend()
 function selected_trap()
 {
   if(!can_player_act()) return;
+  const unit = battleRoster.all.get(current_act_unit);
   selected_operation = "trap";
   reset_mask();
-  let skill_attack = units[current_act_unit].attack;
+  let skill_attack = unit.attack;
   let mask_innerhtml = '';
-  let skill_range = parseInt(units[current_act_unit].max_range);
-  if(units[current_act_unit].level >= 6)
+  let skill_range = parseInt(unit.max_range);
+  if(unit.level >= 6)
   {
     skill_range += 1;
     skill_attack += 2;
@@ -106,7 +107,7 @@ function selected_trap()
   {
     for(let j = 0; j < width; j++)
     {
-      let distance = manhattan_distance_cal(i,j,units[current_act_unit].x,units[current_act_unit].y);
+      let distance = manhattan_distance_cal(i,j,unit.x,unit.y);
       if(distance <= skill_range)
       {
         if(is_unit_on(i,j))
@@ -128,12 +129,13 @@ function selected_trap()
 function selected_ice_storm()
 {
   if(!can_player_act()) return;
+  const unit = battleRoster.all.get(current_act_unit);
   selected_operation = "ice_storm";
   reset_mask();
   let mask_innerhtml = '';
-  let skill_range = units[current_act_unit].max_range + 3;
-  let skill_attack = units[current_act_unit].attack - 1;
-  if(units[current_act_unit].level >= 6)
+  let skill_range = unit.max_range + 3;
+  let skill_attack = unit.attack - 1;
+  if(unit.level >= 6)
   {
     skill_range += 1;
     skill_attack += 1;
@@ -143,7 +145,7 @@ function selected_ice_storm()
     for(let j = 0; j < width; j++)
     {
       //console.log("当前搜寻:" + i + "," + j);
-      let distance = manhattan_distance_cal(i,j,units[current_act_unit].x,units[current_act_unit].y);
+      let distance = manhattan_distance_cal(i,j,unit.x,unit.y);
       //console.log("当前位置:" + i + "," + j);
       if(distance <= skill_range)
       {
@@ -159,6 +161,7 @@ function selected_ice_storm()
 function selected_whack()
 {
   if(!can_player_act()) return;
+  const unit = battleRoster.all.get(current_act_unit);
   selected_operation = "whack";
   reset_mask();
   let mask_innerhtml = '';
@@ -166,21 +169,13 @@ function selected_whack()
   {
     for(let j = 0; j < width; j++)
     {
-      let distance = manhattan_distance_cal(i,j,units[current_act_unit].x,units[current_act_unit].y);
-      if(distance >= units[current_act_unit].min_range && distance <= units[current_act_unit].max_range)
+      let distance = manhattan_distance_cal(i,j,unit.x,unit.y);
+      if(distance >= unit.min_range && distance <= unit.max_range)
       {
-        let flag = false;
-        for(let cur = 0; cur < units_count; cur++)
-        {
-          if(units[cur].x == i && units[cur].y == j && units[cur].is_alive)
-          {
-            mask_innerhtml += '<img src = "assets/images/mask/can-attack.png" id = "' + i + '_' + j + '" onclick = "whack(' + i + ',' + j + ',' + (units[current_act_unit].attack + 2) + ')" class = "mask_img clickable_mask" onmouseenter = "load_hover_mask(' + i + ',' + j + ')" onmouseleave = "delete_hover_mask(' + i + ',' + j + ')" title = "在攻击范围内\n对此单位发动向死则生">';
-            flag = true;
-            break;
-          }
-        }
-        if(!flag)
-        {
+        const target = living_unit_at(i, j);
+        if (target) {
+          mask_innerhtml += '<img src = "assets/images/mask/can-attack.png" id = "' + i + '_' + j + '" onclick = "whack(' + i + ',' + j + ',' + (unit.attack + 2) + ')" class = "mask_img clickable_mask" onmouseenter = "load_hover_mask(' + i + ',' + j + ')" onmouseleave = "delete_hover_mask(' + i + ',' + j + ')" title = "在攻击范围内\n对此单位发动向死则生">';
+        } else {
           mask_innerhtml += '<img src = "assets/images/mask/whack-range-mask.png" id ="' + i + '_' + j + '" class = "mask_img" onmouseenter = "load_hover_mask(' + i + ',' + j + ')" onmouseleave = "delete_hover_mask(' + i + ',' + j + ')" title = "在攻击范围内\n无法发动攻击:此单元格上无可攻击单位">';
         }
       }
@@ -193,20 +188,21 @@ function selected_whack()
 function selected_poison()
 {
   if(!can_player_act()) return;
+  const unit = battleRoster.all.get(current_act_unit);
   selected_operation = "poison";
   reset_mask();
   let mask_innerhtml = '';
-  let skill_range = units[current_act_unit].max_range;
+  let skill_range = unit.max_range;
   for(let i = 0; i < height; i++)
   {
     for(let j = 0; j < width; j++)
     {
       //console.log("当前搜寻:" + i + "," + j);
-      let distance = manhattan_distance_cal(i,j,units[current_act_unit].x,units[current_act_unit].y);
+      let distance = manhattan_distance_cal(i,j,unit.x,unit.y);
       if(distance <= skill_range)
       {
         //console.log("可行");
-        mask_innerhtml += '<img src = "assets/images/mask/touchable.png" id = "' + i + '_' + j + '" onclick = "poison_cloud(' + i + ',' + j + ',' + (units[current_act_unit].attack - 1) + ')" class = "mask_img clickable_mask" onmouseenter = "load_poison_hover_mask(' + i + ',' + j + ')" onmouseleave = "delete_hover_mask(' + i + ',' + j + ')" title = "以此单元格为中心释放秘法毒云">';
+        mask_innerhtml += '<img src = "assets/images/mask/touchable.png" id = "' + i + '_' + j + '" onclick = "poison_cloud(' + i + ',' + j + ',' + (unit.attack - 1) + ')" class = "mask_img clickable_mask" onmouseenter = "load_poison_hover_mask(' + i + ',' + j + ')" onmouseleave = "delete_hover_mask(' + i + ',' + j + ')" title = "以此单元格为中心释放秘法毒云">';
       }
     }
   }
@@ -217,6 +213,7 @@ function selected_poison()
 function selected_buff()
 {
   if(!can_player_act()) return;
+  const unit = battleRoster.all.get(current_act_unit);
   selected_operation = "buff";
   reset_mask();
   let mask_innerhtml = '';
@@ -224,21 +221,13 @@ function selected_buff()
   {
     for(let j = 0; j < width; j++)
     {
-      let distance = manhattan_distance_cal(i, j, units[current_act_unit].x, units[current_act_unit].y);
-      if(distance <= BattleRules.reinforceRange(units[current_act_unit]))
+      let distance = manhattan_distance_cal(i, j, unit.x, unit.y);
+      if(distance <= BattleRules.reinforceRange(unit))
       {
-        let flag = false;
-        for(let cur = 0; cur < units_count; cur++)
-        {
-          if(units[cur].x == i && units[cur].y == j && units[cur].side == units[current_act_unit].side && units[cur].is_alive)
-          {
-            mask_innerhtml += '<img src = "assets/images/mask/can-get-reinforce.png" id = "' + i + '_' + j + '" onclick = "reinforce(' + cur + ')" class = "mask_img clickable_mask" onmouseenter = "load_hover_mask(' + i + ',' + j + ')" onmouseleave = "delete_hover_mask(' + i + ',' + j + ')" title = "在施法范围内\n对此单位释放昆仑护体仙术">';
-            flag = true;
-            break;
-          }
-        }
-        if(!flag)
-        {
+        const target = living_unit_at(i, j);
+        if (target && target.side === unit.side) {
+          mask_innerhtml += '<img src = "assets/images/mask/can-get-reinforce.png" id = "' + i + '_' + j + '" onclick = "reinforce(' + target.uuid + ')" class = "mask_img clickable_mask" onmouseenter = "load_hover_mask(' + i + ',' + j + ')" onmouseleave = "delete_hover_mask(' + i + ',' + j + ')" title = "在施法范围内\n对此单位释放昆仑护体仙术">';
+        } else {
           mask_innerhtml += '<img src = "assets/images/mask/touchable.png" id ="' + i + '_' + j + '" class = "mask_img" onmouseenter = "load_hover_mask(' + i + ',' + j + ')" onmouseleave = "delete_hover_mask(' + i + ',' + j + ')" title = "在施法范围内\n无法释放昆仑护体仙术:此单元格上没有友方单位">';
         }
       }

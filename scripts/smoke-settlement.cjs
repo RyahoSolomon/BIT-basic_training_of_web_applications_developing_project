@@ -37,10 +37,10 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
   async function arrange(extra = '') {
     await evaluate(`(() => {
       map = Array.from({length: height}, () => Array(width).fill(7));
-      units = [new Protagonist(0), new Goblin(1)];
-      Object.assign(units[0], {x: 4, y: 1, health: 10, armor: 0, max_armor: 0});
-      Object.assign(units[1], {x: 4, y: 3, health: 10, armor: 0, max_armor: 0});
-      units_count = units.length;
+      battleRoster = new BattleRoster([new Protagonist(), new Goblin()]);
+      Object.assign(battleRoster.all.get(0), {x: 4, y: 1, health: 10, armor: 0, max_armor: 0});
+      Object.assign(battleRoster.all.get(1), {x: 4, y: 3, health: 10, armor: 0, max_armor: 0});
+
       items = [];
       current_act_unit = 0;
       round = 3;
@@ -99,8 +99,8 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
   for (const entrance of ['end_turn', 'end_round']) {
     await startBattle();
     await arrange(`
-      units[1].is_alive = false;
-      units[1].health = 0;
+      battleRoster.recordDeath(battleRoster.all.get(1));
+      battleRoster.all.get(1).health = 0;
       current_info.perfect_level_complete = [false, true, true, true, true, true];
     `);
     assert.ok((await snapshot()).interactiveMasks.operations > 0, 'Fixture starts with actionable unit controls');
@@ -146,10 +146,10 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
     for (const result of ['win', 'lose']) {
       await startBattle();
       await arrange(result === 'win' ? `
-        units[1].is_alive = false;
+        battleRoster.recordDeath(battleRoster.all.get(1));
         achievements.ach8 = achievements.ach4 = true;
         localStorage.setItem(username + 'achievement', JSON.stringify(achievements));
-      ` : 'units[0].is_alive = false;');
+      ` : 'battleRoster.recordDeath(battleRoster.all.get(0));');
       await evaluate(entrance + '(); end_turn(); end_round();');
       const state = await snapshot();
       assert.deepEqual([state.round, state.current, state.calls.win, state.calls.lose, state.calls.starts],
@@ -166,16 +166,16 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
     await startBattle(1);
     await arrange(`
       current_act_unit = 1;
-      battle_turn_flow.completed.add(units[0]);
+      battle_turn_flow.completed.add(battleRoster.all.get(0));
       achievements.ach4 = true;
       if (${JSON.stringify(cause)} === 'bleeding') {
-        units[1].health = 1;
-        units[1].blooding = true;
+        battleRoster.all.get(1).health = 1;
+        battleRoster.all.get(1).blooding = true;
       } else {
-        units[0].health = 1;
+        battleRoster.all.get(0).health = 1;
         const trap = new Trap(2, 1);
-        trap.x = units[0].x;
-        trap.y = units[0].y;
+        trap.x = battleRoster.all.get(0).x;
+        trap.y = battleRoster.all.get(0).y;
         items.push(trap);
       }
     `);
@@ -195,18 +195,18 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
   for (const victoryAlreadyUnlocked of [false, true]) {
     await startBattle();
     await arrange(`
-      units = [new Protagonist(0), new YuanLan(1), new YeDai(2), new Goblin(3)];
-      units.forEach((unit, id) => Object.assign(unit, {x: 4, y: id + 1, armor: 0, max_armor: 0}));
-      units_count = units.length;
-      units.slice(0, 3).forEach(unit => { unit.level = 6; unit.exp = 0; });
-      units[0].level = 5;
-      units[0].exp = 216;
-      units[3].health = 1;
-      units[3].exp = 10;
+      battleRoster = new BattleRoster([new Protagonist(), new YuanLan(), new YeDai(), new Goblin()]);
+      read_battle_state().units.forEach((unit, id) => Object.assign(unit, {x: 4, y: id + 1, armor: 0, max_armor: 0}));
+
+      read_battle_state().units.slice(0, 3).forEach(unit => { unit.level = 6; unit.exp = 0; });
+      battleRoster.all.get(0).level = 5;
+      battleRoster.all.get(0).exp = 216;
+      battleRoster.all.get(3).health = 1;
+      battleRoster.all.get(3).exp = 10;
       achievements.ach8 = ${victoryAlreadyUnlocked};
       localStorage.setItem(username + 'achievement', JSON.stringify(achievements));
     `);
-    await evaluate('units[3].get_hurt(1, 0); end_turn();');
+    await evaluate('battleRoster.all.get(3).get_hurt(1, 0); end_turn();');
     assert.equal((await snapshot()).title, '唯我独尊', 'The killing blow achievement remains visible');
     assert.equal((await snapshot()).calls.win, 0);
     await confirmOnce();
@@ -224,8 +224,8 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
   // Use the real win handler for the final check, including its page transition and saved progress.
   await startBattle();
   await evaluate(`(() => {
-    for (const unit of units) if (unit.side === 1) unit.is_alive = false;
-    units[0].exp = 17;
+    for (const unit of battleRoster.all.values()) if (unit.side === 1) battleRoster.recordDeath(unit);
+    battleRoster.all.get(0).exp = 17;
     achievements.ach4 = true;
     localStorage.setItem(username + 'achievement', JSON.stringify(achievements));
     end_round();
@@ -285,7 +285,7 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
   for (const replacement of ['new game', 'import']) {
     await startBattle(4);
     await evaluate(`(() => {
-      const hero = units.find(unit => unit.name === 'user');
+      const hero = read_battle_state().units.find(unit => unit.name === 'user');
       hero.level = 5;
       hero.exp = 23;
       current_info.hidden_clue_god = current_info.hidden_clue_poison = true;

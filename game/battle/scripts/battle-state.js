@@ -1,19 +1,48 @@
-// 页面适配：向规则传入当前战局，再统一应用结果、显示事件和保存成就。
+// 名单保留整场战斗的参战者。在场集合按入场顺序遍历，阵亡仅退出此集合。
+class BattleRoster {
+    #nextId = 0;
+    all = new Map();
+    field = new Set();
+
+    constructor(units = []) {
+        for (const unit of units) this.add(unit);
+    }
+
+    add(unit) {
+        Object.defineProperty(unit, 'uuid', {value: this.#nextId++, enumerable: true});
+        this.all.set(unit.uuid, unit);
+        if (unit.is_alive) this.field.add(unit);
+        return unit;
+    }
+
+    recordDeath(unit) {
+        unit.is_alive = false;
+        this.field.delete(unit);
+    }
+}
+
 function read_battle_state() {
-    return { map: map, units: units, spiritCount: spirit_count, achievements: achievements };
+    return {units: Array.from(battleRoster.all.values()), spiritCount: spirit_count, achievements};
+}
+
+function read_field_state() {
+    return {map, units: Array.from(battleRoster.field)};
 }
 
 function apply_battle_result(result) {
-    result.state.units.forEach(function (next, id) {
-        // 保留 Unit 实例及其方法，规则层只提供新的属性值。
-        if (next !== units[id]) Object.assign(units[id], next);
-    });
+    for (const next of result.state.units) {
+        const unit = battleRoster.all.get(next.uuid);
+        if (unit === next) continue;
+        const {uuid, ...changes} = next;
+        Object.assign(unit, changes);
+        if (!unit.is_alive) battleRoster.recordDeath(unit);
+    }
     spirit_count = result.state.spiritCount;
     Object.assign(achievements, result.state.achievements);
 
     result.events.forEach(function (event) {
         if (event.type === 'unit-died') {
-            var unit = units[event.unitId];
+            var unit = battleRoster.all.get(event.unitId);
             if (unit.side === 0) {
                 announcement_list.push('[第' + round + '回合]' + unit.name_cn + '在战场上陨落了');
                 load_annoucement();
@@ -28,9 +57,8 @@ function apply_battle_result(result) {
 }
 
 function apply_battle_damage(target, amount, sourceId, options = {}) {
-    // 后续召唤单位未必带 uuid；以战局中的对象位置定位，覆盖初始与召唤单位。
     var result = BattleRules.resolveDamage(read_battle_state(), {
-        targetId: units.indexOf(target), amount: amount, sourceId: sourceId,
+        targetId: target.uuid, amount: amount, sourceId: sourceId,
         ignoreArmor: options.ignoreArmor === true,
     });
     apply_battle_result(result);

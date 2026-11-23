@@ -29,23 +29,22 @@ async function smoke({ evaluate, click, page, open }) {
 
   await startBattle();
   const spirits = await evaluate(`(() => {
-    const heroId = units.findIndex(unit => unit.name === 'user');
-    const firstSpirit = units.find(unit => unit.name === 'spirit' && unit.is_alive);
+    const heroId = read_battle_state().units.find(unit => unit.name === 'user').uuid;
+    const firstSpirit = read_battle_state().units.find(unit => unit.name === 'spirit' && unit.is_alive);
     if (!firstSpirit) throw new Error('Missing summoned spirit');
-    // The current summon path omits uuid; object identity must still locate its target.
-    const missingUuid = firstSpirit.uuid === undefined;
+    const registered = battleRoster.all.get(firstSpirit.uuid) === firstSpirit;
     firstSpirit.armor = firstSpirit.max_armor = 0;
     firstSpirit.health = 1;
     firstSpirit.blooding = true;
     firstSpirit.poison = 4;
     map[firstSpirit.x][firstSpirit.y] = 12;
-    for (const unit of units) {
+    for (const unit of battleRoster.all.values()) {
       if (unit.commander_type === 'player') map[unit.x][unit.y] = 0;
     }
     const firstDeath = firstSpirit.get_hurt(1, heroId);
-    const experienceAfterDeath = units.filter(unit => unit.commander_type === 'player').map(unit => unit.exp);
+    const experienceAfterDeath = read_battle_state().units.filter(unit => unit.commander_type === 'player').map(unit => unit.exp);
     const repeated = [firstSpirit.get_hurt(2, heroId), firstSpirit.get_hurt(4, heroId)];
-    const experienceAfterRepeated = units.filter(unit => unit.commander_type === 'player').map(unit => unit.exp);
+    const experienceAfterRepeated = read_battle_state().units.filter(unit => unit.commander_type === 'player').map(unit => unit.exp);
     const countAfterRepeated = spirit_count;
 
     // Keep actual end_round effects and spirit spawning, excluding unrelated random boss attacks.
@@ -54,7 +53,7 @@ async function smoke({ evaluate, click, page, open }) {
       fake_pangu_skill_execute = () => {};
       for (let iteration = 0; iteration < 3; iteration++) {
         end_round();
-        for (const unit of units) {
+        for (const unit of battleRoster.all.values()) {
           if (unit.name === 'spirit' && unit.is_alive) {
             unit.health = 100;
             unit.armor = unit.max_armor = 100;
@@ -69,17 +68,17 @@ async function smoke({ evaluate, click, page, open }) {
     const deaths = [{count: spirit_count, result: check_game()}];
     for (let death = 2; death <= 8; death++) {
       summon_pangu_spirit();
-      const next = units.find(unit => unit.name === 'spirit' && unit.is_alive);
+      const next = read_battle_state().units.find(unit => unit.name === 'spirit' && unit.is_alive);
       if (!next) throw new Error('Missing next summoned spirit');
       next.get_hurt(next.health + next.armor);
       deaths.push({count: spirit_count, result: check_game()});
     }
-    return {missingUuid, firstDeath, repeated, experienceAfterDeath, experienceAfterRepeated,
+    return {registered, firstDeath, repeated, experienceAfterDeath, experienceAfterRepeated,
       countAfterRepeated, afterRounds, deaths,
-      preservesUnitMethods: units.every(unit => unit instanceof Unit && typeof unit.get_hurt === 'function'),
-      preservesCommander: units[heroId].commander instanceof Player};
+      preservesUnitMethods: read_battle_state().units.every(unit => unit instanceof Unit && typeof unit.get_hurt === 'function'),
+      preservesCommander: battleRoster.all.get(heroId).commander instanceof Player};
   })()`);
-  assert.equal(spirits.missingUuid, true, 'This case must exercise the summoned-unit identity path');
+  assert.ok(spirits.registered, 'Summoned spirits belong to the roster');
   assert.equal(spirits.firstDeath, true);
   assert.deepEqual(spirits.repeated, [false, false]);
   assert.deepEqual(spirits.experienceAfterDeath, [10, 2, 2]);
@@ -100,13 +99,13 @@ async function smoke({ evaluate, click, page, open }) {
       const blockers = spirit_pos.map(pos => Object.assign(new Goblin(), pos));
       const occupant = blockers[0];
       const dead = Object.assign(new Goblin(), origin, {is_alive: false});
-      units = ${occupantIndex} === 0 ? [...blockers, dead] : [dead, blockers[1], occupant, ...blockers.slice(2)];
-      units_count = units.length;
+      battleRoster = new BattleRoster(${occupantIndex} === 0 ? [...blockers, dead] : [dead, blockers[1], occupant, ...blockers.slice(2)]);
+
       map = map.map(row => row.map(() => 4));
       for (const {x, y} of spirit_pos) map[x][y] = 7;
       // Only one legal destination, beyond the reinforcement search radius.
       map[0][0] = 7;
-      const before = units_count;
+      const before = battleRoster.all.size;
       const skipped = summon_unit(origin.x, origin.y, 'ghoul') === null;
       const random = Math.random;
       try {
@@ -114,8 +113,8 @@ async function smoke({ evaluate, click, page, open }) {
         summon_pangu_spirit();
         summon_pangu_spirit();
       } finally { Math.random = random; }
-      const spirit = units[before];
-      return {skipped, added: units_count - before, length: units.length, spirit: spirit instanceof PanguSpirit,
+      const spirit = read_field_state().units.find(unit => unit instanceof PanguSpirit);
+      return {skipped, added: battleRoster.all.size - before, length: battleRoster.all.size, spirit: spirit instanceof PanguSpirit,
         atOrigin: spirit?.x === origin.x && spirit?.y === origin.y,
         displaced: [occupant.x, occupant.y], deadStayed: dead.x === origin.x && dead.y === origin.y,
         othersStayed: blockers.slice(1).every((unit, i) =>
@@ -125,11 +124,11 @@ async function smoke({ evaluate, click, page, open }) {
       displaced: [0, 0], deadStayed: true, othersStayed: true});
   }
   const lastCell = await evaluate(`(() => {
-    units = spirit_pos.map(pos => Object.assign(new Goblin(), pos));
-    units_count = units.length;
+    battleRoster = new BattleRoster(spirit_pos.map(pos => Object.assign(new Goblin(), pos)));
+
     map = map.map(row => row.map(() => 4));
     for (const {x, y} of spirit_pos) map[x][y] = 7;
-    const before = JSON.stringify(units);
+    const before = JSON.stringify(read_battle_state().units);
     const announcements = JSON.stringify(announcement_list);
     let errorMessage = '';
     try {
@@ -137,12 +136,12 @@ async function smoke({ evaluate, click, page, open }) {
     } catch (error) {
       errorMessage = error.message;
     }
-    const fullBoardUnchanged = before === JSON.stringify(units) && units_count === units.length &&
+    const fullBoardUnchanged = before === JSON.stringify(read_battle_state().units) &&
       announcements === JSON.stringify(announcement_list);
-    units[2].is_alive = false;
+    battleRoster.recordDeath(battleRoster.all.get(2));
     summon_pangu_spirit();
-    const spirit = units[4];
-    return {errorMessage, fullBoardUnchanged, count: units_count, usedVacancy: spirit instanceof PanguSpirit &&
+    const spirit = read_field_state().units.find(unit => unit instanceof PanguSpirit);
+    return {errorMessage, fullBoardUnchanged, count: battleRoster.all.size, usedVacancy: spirit instanceof PanguSpirit &&
       spirit.x === spirit_pos[2].x && spirit.y === spirit_pos[2].y};
   })()`);
   assert.match(lastCell.errorMessage, /强制生成 spirit.*没有.*合法空格/);
@@ -153,7 +152,7 @@ async function smoke({ evaluate, click, page, open }) {
 
   await startBattle(5);
   const reinforcements = await evaluate(`(() => {
-    const blocker = units.find(unit => unit.name === 'user');
+    const blocker = read_battle_state().units.find(unit => unit.name === 'user');
     Object.assign(blocker, {x: 4, y: 18});
     map[5][18] = 4;
     // The third spawn has no legal cell within two steps, but the board has room elsewhere.
@@ -163,16 +162,16 @@ async function smoke({ evaluate, click, page, open }) {
       }
     }
     map[7][18] = 7;
-    const lastBlocker = units.find(unit => unit.name === 'yedai');
+    const lastBlocker = read_battle_state().units.find(unit => unit.name === 'yedai');
     Object.assign(lastBlocker, {x: 7, y: 18});
-    const before = units_count;
+    const before = battleRoster.all.size;
     const random = Math.random;
     try {
       Math.random = () => 0.99;
       end_round();
     } finally { Math.random = random; }
-    return {positions: units.slice(before).map(unit => [unit.x, unit.y, unit instanceof Goblin]),
-      blockers: [blocker, lastBlocker].map(unit => [unit.x, unit.y]), added: units_count - before};
+    return {positions: read_battle_state().units.slice(before).map(unit => [unit.x, unit.y, unit instanceof Goblin]),
+      blockers: [blocker, lastBlocker].map(unit => [unit.x, unit.y]), added: battleRoster.all.size - before};
   })()`);
   assert.deepEqual(reinforcements, {positions: [[4, 19, true], [1, 18, true]],
     blockers: [[4, 18], [7, 18]], added: 2});
@@ -180,7 +179,7 @@ async function smoke({ evaluate, click, page, open }) {
 
   await startBattle();
   const sameRoundDeath = await evaluate(`(() => {
-    const spirit = units.find(unit => unit.name === 'spirit' && unit.is_alive);
+    const spirit = read_battle_state().units.find(unit => unit.name === 'spirit' && unit.is_alive);
     spirit.health = 1;
     spirit.armor = spirit.max_armor = 0;
     spirit.blooding = true;
@@ -202,9 +201,9 @@ async function smoke({ evaluate, click, page, open }) {
 
   await startBattle();
   const friendlyDeath = await evaluate(`(() => {
-    const heroId = units.findIndex(unit => unit.name === 'user');
-    const targetId = units.findIndex(unit => unit.name === 'yedai');
-    const target = units[targetId];
+    const heroId = read_battle_state().units.find(unit => unit.name === 'user').uuid;
+    const targetId = read_battle_state().units.find(unit => unit.name === 'yedai').uuid;
+    const target = battleRoster.all.get(targetId);
     const originalPopup = achievement_popup;
     const originalSetItem = Storage.prototype.setItem;
     const popups = [];
@@ -242,14 +241,63 @@ async function smoke({ evaluate, click, page, open }) {
   assert.equal(friendlyDeath.removedFromBoard, true);
   console.log('PASS  friendly death announces, unlocks and persists its achievement exactly once');
 
+  for (const deadFirst of [true, false]) {
+    const hazards = await evaluate(`(() => {
+      const hero = new Protagonist();
+      const enemy = new Goblin();
+      battleRoster = new BattleRoster(${deadFirst} ? [enemy, hero] : [hero, enemy]);
+      Object.assign(enemy, {x: 2, y: 3});
+      Object.assign(hero, {x: 1, y: 3, armor: 0, health: 5});
+      enemy.get_hurt(999);
+      const empty = !living_unit_at(2, 3);
+      hero.x = 2;
+      const thunder = new Thunder(2, 3);
+      const swamp = new Swamp(2, 3);
+      thunder.effect();
+      swamp.effect();
+      new Fire(2, 3).effect();
+      const afterFire = hero.health;
+      new Earthquake(2, 3).effect();
+      return {empty, afterFire, thunder: thunder.triggered, swamp: swamp.triggered,
+        afterQuake: hero.health, active: battleRoster.field.size, roster: battleRoster.all.size};
+    })()`);
+    assert.deepEqual(hazards, {empty: true, afterFire: 3, thunder: true, swamp: true,
+      afterQuake: 0, active: 0, roster: 2});
+  }
+  console.log('PASS  fire, earthquake and both seals affect the live occupant in either roster order');
+
+  await startBattle(0);
+  const trapVictory = await evaluate(`(() => {
+    const owner = battleRoster.all.get(current_act_unit);
+    const enemies = Array.from(battleRoster.field).filter(unit => unit.side === 1);
+    const origin = enemies[0];
+    origin.get_hurt(999);
+    place_trap_on(origin.x, origin.y, 10);
+    const trap = items.find(item => item instanceof Trap);
+    owner.get_hurt(999);
+    const enemy = summon_unit(origin.x, origin.y, "goblin");
+    enemy.exp = 12;
+    for (const other of enemies.slice(1)) other.get_hurt(999);
+    trap.effect();
+    settle_battle();
+    const saved = GameProgress.readAuto().progress;
+    return {retained: battleRoster.all.get(trap.ownerId) === owner, ownerOnField: battleRoster.field.has(owner),
+      uniqueIds: new Set([owner.uuid, origin.uuid, enemy.uuid]).size, victimOnField: battleRoster.field.has(enemy),
+      ownerExp: saved.current.user_level.exp, allyExp: saved.current.yuanlan_level.exp,
+      won: saved.levels[0], perfect: saved.current.perfect_level_complete[0]};
+  })()`);
+  assert.deepEqual(trapVictory, {retained: true, ownerOnField: false, uniqueIds: 3,
+    victimOnField: false, ownerExp: 12, allyExp: 3, won: 1, perfect: false});
+  console.log('PASS  a fallen trap owner earns saved kill experience and prevents a perfect victory');
+
   await startBattle();
   const maximumLevel = await evaluate(`(() => {
-    const players = units.filter(unit => unit.commander_type === 'player');
+    const players = read_battle_state().units.filter(unit => unit.commander_type === 'player');
     for (const unit of players) { unit.level = 6; unit.exp = 0; }
-    const heroId = units.findIndex(unit => unit.name === 'user');
-    units[heroId].level = 5;
-    units[heroId].exp = 216;
-    const spirit = units.find(unit => unit.name === 'spirit' && unit.is_alive);
+    const heroId = read_battle_state().units.find(unit => unit.name === 'user').uuid;
+    battleRoster.all.get(heroId).level = 5;
+    battleRoster.all.get(heroId).exp = 216;
+    const spirit = read_battle_state().units.find(unit => unit.name === 'spirit' && unit.is_alive);
     const originalPopup = achievement_popup;
     const originalSetItem = Storage.prototype.setItem;
     const popups = [];
@@ -282,7 +330,7 @@ async function smoke({ evaluate, click, page, open }) {
 
   await startBattle();
   const terrain = await evaluate(`(() => {
-    const hero = units.find(unit => unit.name === 'user');
+    const hero = read_battle_state().units.find(unit => unit.name === 'user');
     hero.health = 5;
     hero.armor = 7;
     map[hero.x][hero.y] = 12;
@@ -300,9 +348,9 @@ async function smoke({ evaluate, click, page, open }) {
 
   await startBattle();
   const whackResult = await evaluate(`(() => {
-    const heroId = units.findIndex(unit => unit.name === 'user');
-    const hero = units[heroId];
-    const target = units.find(unit => unit.name === 'spirit' && unit.is_alive);
+    const heroId = read_battle_state().units.find(unit => unit.name === 'user').uuid;
+    const hero = battleRoster.all.get(heroId);
+    const target = read_battle_state().units.find(unit => unit.name === 'spirit' && unit.is_alive);
     hero.health = 2;
     hero.armor = 7;
     target.health = 5;

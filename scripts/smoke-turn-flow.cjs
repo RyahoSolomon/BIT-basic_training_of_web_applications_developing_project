@@ -37,13 +37,13 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
     await until('playable board', () => evaluate('can_player_act()'));
     await evaluate(`(() => {
       map = Array.from({length: height}, () => Array(width).fill(7));
-      units = [new Protagonist(0), new Goblin(1)];
-      Object.assign(units[0], {x: 4, y: 1, health: 30, max_health: 30, armor: 0, max_armor: 0});
-      Object.assign(units[1], {x: 4, y: 8, health: 30, max_health: 30, armor: 0, max_armor: 0, AI_type: 'wait'});
+      battleRoster = new BattleRoster([new Protagonist(), new Goblin()]);
+      Object.assign(battleRoster.all.get(0), {x: 4, y: 1, health: 30, max_health: 30, armor: 0, max_armor: 0});
+      Object.assign(battleRoster.all.get(1), {x: 4, y: 8, health: 30, max_health: 30, armor: 0, max_armor: 0, AI_type: 'wait'});
       items = [];
       round = 3;
       ${extra}
-      units_count = units.length;
+
       current_act_unit = ${current};
       initial_board();
       Math.random = () => 0;
@@ -54,7 +54,7 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   async function state() {
     return evaluate(`({
       current: current_act_unit, round, phase: battle_turn_flow.phase,
-      units: units.map(unit => ({x: unit.x, y: unit.y, health: unit.health, armor: unit.armor,
+      units: read_battle_state().units.map(unit => ({x: unit.x, y: unit.y, health: unit.health, armor: unit.armor,
         alive: unit.is_alive, poison: unit.poison, blooding: unit.blooding,
         reinforce: unit.reinforce, attack: unit.attack, speed: unit.speed, cooldown: unit.current_cooldown})),
       items: items.map(item => ({type: item.type, x: item.x, y: item.y})),
@@ -94,7 +94,7 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   for (const type of ['mousePressed', 'mouseReleased']) {
     await cdp.send('Input.dispatchMouseEvent', {type, x: point.x, y: point.y, button: 'left', clickCount: 1});
   }
-  assert.deepEqual(await evaluate(`[units[0].x, units[0].y, have_moved, selected_operation,
+  assert.deepEqual(await evaluate(`[battleRoster.all.get(0).x, battleRoster.all.get(0).y, have_moved, selected_operation,
     document.querySelector('#task_book').open]`), [4, 1, false, 'move', true]);
   await evaluate("document.querySelector('[data-settings-open]').focus()");
   assert.ok(await evaluate("document.querySelector('#task_book').contains(document.activeElement)"),
@@ -104,7 +104,7 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   }
   await until('Escape returns control to the board', () => evaluate('can_player_act()'));
   await click(destination);
-  assert.deepEqual(await evaluate('[current_act_unit, units[0].x, units[0].y, have_moved]'), [0, 4, 2, true]);
+  assert.deepEqual(await evaluate('[current_act_unit, battleRoster.all.get(0).x, battleRoster.all.get(0).y, have_moved]'), [0, 4, 2, true]);
   await click('#check_mission_info_mask');
   await click('#mission_confirm_button');
   assert.equal(await evaluate('have_moved'), true);
@@ -154,7 +154,7 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   await startBattle();
   await evaluate('selected_move(0); click_block(4, 2); start_turn();');
   assert.equal(await evaluate('have_moved'), true, 'Repeated start cannot restore the movement allowance');
-  assert.deepEqual(await evaluate('[units[0].x, units[0].y]'), [4, 2]);
+  assert.deepEqual(await evaluate('[battleRoster.all.get(0).x, battleRoster.all.get(0).y]'), [4, 2]);
   await evaluate('place_trap_on(4, 3, 3);');
   const firstCast = await state();
   assert.equal(firstCast.phase, 'waiting');
@@ -172,10 +172,10 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   console.log('PASS  repeated start preserves movement and all player action handlers reject the waiting interval');
 
   await startBattle(`
-    units = [new Goblin(0), new Goblin(1), new Protagonist(2)];
-    Object.assign(units[0], {x: 4, y: 1, speed: 2, attack: 3, min_range: 1, max_range: 1});
-    Object.assign(units[1], {x: 4, y: 7, speed: 2, attack: 3, min_range: 1, max_range: 1});
-    Object.assign(units[2], {x: 4, y: 4, health: 30, max_health: 30, armor: 0, max_armor: 0});
+    battleRoster = new BattleRoster([new Goblin(), new Goblin(), new Protagonist()]);
+    Object.assign(battleRoster.all.get(0), {x: 4, y: 1, speed: 2, attack: 3, min_range: 1, max_range: 1});
+    Object.assign(battleRoster.all.get(1), {x: 4, y: 7, speed: 2, attack: 3, min_range: 1, max_range: 1});
+    Object.assign(battleRoster.all.get(2), {x: 4, y: 4, health: 30, max_health: 30, armor: 0, max_armor: 0});
   `);
   const firstAI = await state();
   assert.equal(firstAI.phase, 'confirmation');
@@ -208,12 +208,12 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   console.log('PASS  consecutive AI attacks apply damage once and each requires its own current confirmation');
 
   await startBattle(`
-    units = [new Protagonist(0), new YuanLan(1), new YeDai(2), new Goblin(3)];
-    units.forEach((unit, id) => Object.assign(unit, {x: 4, y: id + 1, health: 10, armor: 0, max_armor: 0}));
-    units[0].blooding = true;
-    units[1].is_alive = false;
-    units[1].health = 0;
-    units[3].AI_type = 'wait';
+    battleRoster = new BattleRoster([new Protagonist(), new YuanLan(), new YeDai(), new Goblin()]);
+    read_battle_state().units.forEach((unit, id) => Object.assign(unit, {x: 4, y: id + 1, health: 10, armor: 0, max_armor: 0}));
+    battleRoster.all.get(0).blooding = true;
+    battleRoster.recordDeath(battleRoster.all.get(1));
+    battleRoster.all.get(1).health = 0;
+    battleRoster.all.get(3).AI_type = 'wait';
     window.roundCalls = 0;
     const originalEndRound = end_round;
     end_round = () => { roundCalls++; return originalEndRound(); };
@@ -227,15 +227,15 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   await click('#operation_hover_initial_mask_0');
   await evaluate('roundConfirmation.click();');
   await until('first unit of the next round', () => evaluate('current_act_unit === 0 && battle_turn_flow.phase === "player"'));
-  assert.deepEqual(await evaluate('({round, calls: roundCalls, health: units[0].health})'), {round: 4, calls: 1, health: 8});
+  assert.deepEqual(await evaluate('({round, calls: roundCalls, health: battleRoster.all.get(0).health})'), {round: 4, calls: 1, health: 8});
   await evaluate('roundConfirmation.click();');
-  assert.deepEqual(await evaluate('({round, calls: roundCalls, health: units[0].health})'), {round: 4, calls: 1, health: 8});
+  assert.deepEqual(await evaluate('({round, calls: roundCalls, health: battleRoster.all.get(0).health})'), {round: 4, calls: 1, health: 8});
   console.log('PASS  deceased units are skipped and round effects execute exactly once at the boundary');
 
   await startBattle(`
-    units = [new Goblin(0), new Protagonist(1)];
-    Object.assign(units[0], {x: 4, y: 1, speed: 2, attack: 3, min_range: 1, max_range: 1});
-    Object.assign(units[1], {x: 4, y: 4, health: 1, armor: 0});
+    battleRoster = new BattleRoster([new Goblin(), new Protagonist()]);
+    Object.assign(battleRoster.all.get(0), {x: 4, y: 1, speed: 2, attack: 3, min_range: 1, max_range: 1});
+    Object.assign(battleRoster.all.get(1), {x: 4, y: 4, health: 1, armor: 0});
     window.lossCalls = 0;
     lose = () => { lossCalls++; };
   `);
@@ -253,7 +253,7 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
     window.winCalls = 0;
     show_victory_result = () => { winCalls++; };
     end_turn();
-    units[1].is_alive = false;
+    battleRoster.recordDeath(battleRoster.all.get(1));
     settle_battle();
   `);
   await afterDelay();

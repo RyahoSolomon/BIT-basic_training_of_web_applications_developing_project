@@ -1,4 +1,4 @@
-// 以 Unit 对象关联显示节点，后续召唤单位没有 uuid 也能稳定刷新。
+// 每个参战单位关联一组显示节点。
 const unit_display_views = new Map();
 const unit_display_parts = [
   { name: 'unit', tag: 'img', x: 0, y: 0, className: 'unit' },
@@ -102,16 +102,15 @@ function update_unit_hover_cell(x, y, occupants)
   if(!occupants)
   {
     occupants = [];
-    for(let id = 0; id < units_count; id++)
-    {
-      if(units[id].is_alive && units[id].x === x && units[id].y === y) occupants.push(id);
+    for (const unit of battleRoster.field) {
+      if (unit.x === x && unit.y === y) occupants.push(unit.uuid);
     }
   }
   let text = get_block_info(map[x][y]);
   let selectable = false;
   for(const id of occupants)
   {
-    const unit = units[id];
+    const unit = battleRoster.all.get(id);
     text += get_unit_hover_info(unit);
     if(unit.commander_type === 'player')
     {
@@ -131,11 +130,9 @@ function update_unit_hover_cell(x, y, occupants)
 function units_display_update()
 {
   const container = document.getElementById('units');
-  const living = new Set(units.slice(0, units_count).filter(unit => unit.is_alive));
-  // 先移除死者或已被替换的对象，避免新单位复用数组位置时留下相同 id。
   for(const [unit, view] of unit_display_views)
   {
-    if(!living.has(unit))
+    if(!battleRoster.field.has(unit))
     {
       for(const node of Object.values(view.nodes)) node.remove();
       unit_display_views.delete(unit);
@@ -143,10 +140,8 @@ function units_display_update()
   }
 
   const occupants = map.map(row => row.map(() => []));
-  for(let id = 0; id < units_count; id++)
-  {
-    const unit = units[id];
-    if(!unit.is_alive) continue;
+  for (const unit of battleRoster.field) {
+    const id = unit.uuid;
     let view = unit_display_views.get(unit);
     if(!view)
     {
@@ -165,170 +160,56 @@ function units_display_update()
   }
 }
 
+function place_battle_unit(unit, x, y)
+{
+  Object.assign(unit, {x, y});
+  return battleRoster.add(unit);
+}
+
 function initial_units(level)
 {
   switch(level)
   {
     case 0:
       {
-        units[0]=new Protagonist(0);
-        units[0].x = 4;
-        units[0].y = 1;
-        units[0].uuid = units_count;
-        units_count++;
-        units[1]=new YuanLan(1);
-        units[1].x = 3;
-        units[1].y = 0;
-        units[1].uuid = units_count;
-        units_count++;
-        units[2]=new YeDai(2);
-        units[2].x = 5;
-        units[2].y = 0;
-        units[2].uuid = units_count;
-        units_count++;
-        units[3]=new Goblin(3);
-        units[3].x = 4;
-        units[3].y = 16;
-        units[3].uuid = units_count;
-        units_count++;
-        units[4]=new Ghoul(4);
-        units[4].x = 4;
-        units[4].y = 14;
-        units[4].uuid = units_count;
-        units_count++;
-        units[5]=new Ghoul(5);
-        units[5].x = 3;
-        units[5].y = 15;
-        units[5].uuid = units_count;
-        units_count++;
-        units[6]=new Ghoul(6);
-        units[6].x = 7;
-        units[6].y = 14;
-        units[6].uuid = units_count;
-        units_count++;
-        units[7]=new Goblin(7);
-        units[7].x = 8;
-        units[7].y = 16;
-        units[7].uuid = units_count;
-        units_count++;
-        units[8]=new Ghoul(8);
-        units[8].x = 8;
-        units[8].y = 13;
-        units[8].uuid = units_count;
-        units_count++;
-        units[9]=new Goblin(9);
-        units[9].x = 1;
-        units[9].y = 16;
-        units[9].uuid = units_count;
-        units_count++;
+        place_battle_unit(new Protagonist(), 4, 1);
+        place_battle_unit(new YuanLan(), 3, 0);
+        place_battle_unit(new YeDai(), 5, 0);
+        place_battle_unit(new Goblin(), 4, 16);
+        place_battle_unit(new Ghoul(), 4, 14);
+        place_battle_unit(new Ghoul(), 3, 15);
+        place_battle_unit(new Ghoul(), 7, 14);
+        place_battle_unit(new Goblin(), 8, 16);
+        place_battle_unit(new Ghoul(), 8, 13);
+        place_battle_unit(new Goblin(), 1, 16);
         break;
       }
     case 1:
       {
-        units[units_count]=new Protagonist(0);
-        units[units_count].x = 5;
-        units[units_count].y = 16;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new YuanLan(1);
-        units[units_count].x = 6;
-        units[units_count].y = 17;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new YeDai(2);
-        units[units_count].x = 4;
-        units[units_count].y = 18;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new FaySupervision(3);
-        units[units_count].x = 3;
-        units[units_count].y = 1;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Fay(0);
-        units[units_count].x = 4;
-        units[units_count].y = 2;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Fay(0);
-        units[units_count].x = 1;
-        units[units_count].y = 6;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Fay(0);
-        units[units_count].x = 4;
-        units[units_count].y = 4;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Fay(0);
-        units[units_count].x = 6;
-        units[units_count].y = 3;
-        units[units_count].uuid = units_count;
-        units_count++;
+        place_battle_unit(new Protagonist(), 5, 16);
+        place_battle_unit(new YuanLan(), 6, 17);
+        place_battle_unit(new YeDai(), 4, 18);
+        place_battle_unit(new FaySupervision(), 3, 1);
+        place_battle_unit(new Fay(), 4, 2);
+        place_battle_unit(new Fay(), 1, 6);
+        place_battle_unit(new Fay(), 4, 4);
+        place_battle_unit(new Fay(), 6, 3);
         break;
       }
     case 2:
       {
-        units[units_count]=new Protagonist(0);
-        units[units_count].x = 4;
-        units[units_count].y = 1;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new YuanLan(1);
-        units[units_count].x = 3;
-        units[units_count].y = 0;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new YeDai(2);
-        units[units_count].x = 5;
-        units[units_count].y = 0;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Ghoul(3);
-        units[units_count].x = 6;
-        units[units_count].y = 3;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Alghoul(0);
-        units[units_count].x = 4;
-        units[units_count].y = 6;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Alghoul(0);
-        units[units_count].x = 2;
-        units[units_count].y = 15;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Ghoul(0);
-        units[units_count].x = 5;
-        units[units_count].y = 12;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Ghoul(0);
-        units[units_count].x = 1;
-        units[units_count].y = 3;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Goblin(0);
-        units[units_count].x = 1;
-        units[units_count].y = 18;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Alghoul(0);
-        units[units_count].x = 7;
-        units[units_count].y = 19;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new GiantGoblin(0);
-        units[units_count].x = 1;
-        units[units_count].y = 10;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Alghoul(0);
-        units[units_count].x = 8;
-        units[units_count].y = 10;
-        units[units_count].uuid = units_count;
-        units_count++;
+        place_battle_unit(new Protagonist(), 4, 1);
+        place_battle_unit(new YuanLan(), 3, 0);
+        place_battle_unit(new YeDai(), 5, 0);
+        place_battle_unit(new Ghoul(), 6, 3);
+        place_battle_unit(new Alghoul(), 4, 6);
+        place_battle_unit(new Alghoul(), 2, 15);
+        place_battle_unit(new Ghoul(), 5, 12);
+        place_battle_unit(new Ghoul(), 1, 3);
+        place_battle_unit(new Goblin(), 1, 18);
+        place_battle_unit(new Alghoul(), 7, 19);
+        place_battle_unit(new GiantGoblin(), 1, 10);
+        place_battle_unit(new Alghoul(), 8, 10);
         if(!current_info.hidden_clue_god)
         {
           let temp = new Diary();
@@ -340,66 +221,18 @@ function initial_units(level)
       }
     case 3:
       {
-        units[units_count]=new Zijue(0);
-        units[units_count].x = 8;
-        units[units_count].y = 8;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new TaiShangLaoJun(0);
-        units[units_count].x = 0;
-        units[units_count].y = 14;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Protagonist(0);
-        units[units_count].x = 4;
-        units[units_count].y = 2;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new YuanLan(1);
-        units[units_count].x = 3;
-        units[units_count].y = 1;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new YeDai(2);
-        units[units_count].x = 4;
-        units[units_count].y = 1;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new MysteryMan(3);
-        units[units_count].x = 3;
-        units[units_count].y = 8;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new MysteryMan(3);
-        units[units_count].x = 5;
-        units[units_count].y = 4;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new MysteryMan(0);
-        units[units_count].x = 7;
-        units[units_count].y = 16;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new MysteryMan(0);
-        units[units_count].x = 8;
-        units[units_count].y = 12;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new MysteryMan(0);
-        units[units_count].x = 6;
-        units[units_count].y = 19;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new MysteryWitcher(0);
-        units[units_count].x = 8;
-        units[units_count].y = 14;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new MysteryWitcher(0);
-        units[units_count].x = 8;
-        units[units_count].y = 19;
-        units[units_count].uuid = units_count;
-        units_count++;
+        place_battle_unit(new Zijue(), 8, 8);
+        place_battle_unit(new TaiShangLaoJun(), 0, 14);
+        place_battle_unit(new Protagonist(), 4, 2);
+        place_battle_unit(new YuanLan(), 3, 1);
+        place_battle_unit(new YeDai(), 4, 1);
+        place_battle_unit(new MysteryMan(), 3, 8);
+        place_battle_unit(new MysteryMan(), 5, 4);
+        place_battle_unit(new MysteryMan(), 7, 16);
+        place_battle_unit(new MysteryMan(), 8, 12);
+        place_battle_unit(new MysteryMan(), 6, 19);
+        place_battle_unit(new MysteryWitcher(), 8, 14);
+        place_battle_unit(new MysteryWitcher(), 8, 19);
         let temp = new Trigger();
         temp.x = 1;
         temp.y = 14;
@@ -409,75 +242,26 @@ function initial_units(level)
     case 4:
       {
         load_fake_pangu_skill_pos();
-        units[units_count]=new Protagonist(0);
-        units[units_count].x = 4;
-        units[units_count].y = 2;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new YuanLan(1);
-        units[units_count].x = 3;
-        units[units_count].y = 1;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new YeDai(2);
-        units[units_count].x = 4;
-        units[units_count].y = 1;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Alghoul(2);
-        units[units_count].x = 4;
-        units[units_count].y = 19;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Alghoul(2);
-        units[units_count].x = 3;
-        units[units_count].y = 16;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new GiantGoblin(2);
-        units[units_count].x = 7;
-        units[units_count].y = 17;
-        units[units_count].uuid = units_count;
-        units_count++;
+        place_battle_unit(new Protagonist(), 4, 2);
+        place_battle_unit(new YuanLan(), 3, 1);
+        place_battle_unit(new YeDai(), 4, 1);
+        place_battle_unit(new Alghoul(), 4, 19);
+        place_battle_unit(new Alghoul(), 3, 16);
+        place_battle_unit(new GiantGoblin(), 7, 17);
         break;
       }
     case 5:
       {
-        units[units_count]=new Protagonist(0);
-        units[units_count].x = 3;
-        units[units_count].y = 9;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new YuanLan(1);
-        units[units_count].x = 3;
-        units[units_count].y = 10;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new YeDai(2);
-        units[units_count].x = 4;
-        units[units_count].y = 9;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new Desperate(units_count);
-        units[units_count].x = 4;
-        units[units_count].y = 10;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new MysteryMan(0);
-        units[units_count].x = 3;
-        units[units_count].y = 4;
-        units[units_count].uuid = units_count;
-        units_count++;
-        units[units_count]=new MysteryMan(0);
-        units[units_count].x = 4;
-        units[units_count].y = 15;
-        units[units_count].uuid = units_count;
-        units_count++;
+        place_battle_unit(new Protagonist(), 3, 9);
+        place_battle_unit(new YuanLan(), 3, 10);
+        place_battle_unit(new YeDai(), 4, 9);
+        place_battle_unit(new Desperate(), 4, 10);
+        place_battle_unit(new MysteryMan(), 3, 4);
+        place_battle_unit(new MysteryMan(), 4, 15);
         break;
       }
   }
   units_display_update();
-  //console.log(units_count);
 }
 
 function load_fake_pangu_skill_pos()

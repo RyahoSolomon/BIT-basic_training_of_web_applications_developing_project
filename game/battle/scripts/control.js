@@ -22,38 +22,17 @@ function get_max(a, b)
   return b;
 }
 
-function living_unit_at(x, y)
+function living_unit_at(x, y, except = null)
 {
-  return units.find(unit => unit.is_alive && unit.x === x && unit.y === y);
+  for (const unit of battleRoster.field) {
+    if (unit !== except && unit.x === x && unit.y === y) return unit;
+  }
+  return null;
 }
 
 function is_unit_on(x, y)
 {
   return Boolean(living_unit_at(x, y));
-}
-
-function is_enemy_unit_on(cx,cy)
-{
-  for(let cur = 0; cur < units_count; cur++)
-  {
-    if(units[cur].x == cx && units[cur].y == cy && units[cur].is_alive && units[cur].side == 1)
-    {
-      return true;
-    }
-  }
-  return false;
-}
-
-function is_friendly_unit_on(cx,cy)
-{
-  for(let cur = 0; cur < units_count; cur++)
-  {
-    if(units[cur].x == cx && units[cur].y == cy && units[cur].is_alive && units[cur].side == 0)
-    {
-      return true;
-    }
-  }
-  return false;
 }
 
 function is_item_on(cx,cy)
@@ -66,18 +45,6 @@ function is_item_on(cx,cy)
     }
   }
   return false;
-}
-
-function is_designated_side_unit_on(cx, cy, given_side)
-{
-  for(let i = 0; i < units_count; i++)
-  {
-    if(units[i].is_alive && units[i].side == given_side && units[i].x == cx && units[i].y == cy)
-    {
-      return i;
-    }
-  }
-  return -1;
 }
 
 function switch_side(given_side)
@@ -153,10 +120,7 @@ function summon_unit(x, y, type, occupied = "skip")
   }
 
   const UnitType = summon_types.get(type) ?? Goblin;
-  const unit = new UnitType();
-  Object.assign(unit, position);
-  units_count = units.push(unit);
-  return unit;
+  return place_battle_unit(new UnitType(), position.x, position.y);
 }
 
 function summon_random_type(cx, cy)
@@ -222,36 +186,10 @@ function show_operations()
   }
 }
 
-function is_all_friendly_killed()
-{
-  for(let i = 0;i < units_count; i++)
-  {
-    if(units[i].side == 0)
-    {
-      if(units[i].is_alive)
-      {
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
 function is_designated_unit_dead(name)
 {
-  for(let i = 0; i < units_count; i++)
-  {
-    if(units[i].side == 0)
-    {
-      if(units[i].name == name)
-      {
-        if(units[i].is_alive)
-        {
-          return false;
-        }
-        return true;
-      }
-    }
+  for (const unit of battleRoster.field) {
+    if (unit.side === 0 && unit.name === name) return false;
   }
   return true;
 }
@@ -259,7 +197,7 @@ function is_designated_unit_dead(name)
 function battle_progress_snapshot()
 {
   const current = { ...current_info, level };
-  for (const unit of units) {
+  for (const unit of battleRoster.all.values()) {
     if (unit.commander_type === "player") {
       current[unit.name + "_level"] = { level: unit.level, exp: unit.exp };
     }
@@ -357,20 +295,18 @@ function lose()
 
 function selected_box_update()
 {
-  document.getElementById("selected_box").innerHTML = '<img src = "assets/images/mask/selected.png" id = "' + units[current_act_unit].x + '_' + units[current_act_unit].y + '" class = "selected_box">';
+  const unit = battleRoster.all.get(current_act_unit);
+  document.getElementById("selected_box").innerHTML = '<img src = "assets/images/mask/selected.png" id = "' + unit.x + '_' + unit.y + '" class = "selected_box">';
   let temp = document.getElementsByClassName("selected_box")[0];
   temp.style.position = "absolute";
-  temp.style.top = -720 + 64 * units[current_act_unit].x;
-  temp.style.left = 64 * units[current_act_unit].y;
+  temp.style.top = -720 + 64 * unit.x;
+  temp.style.left = 64 * unit.y;
 }
 
 // 持续效果按流血、中毒、强化、地形与冷却的原顺序处理，死亡后停止本轮剩余效果。
 function apply_end_round_effects()
 {
-  for(let i = 0; i < units_count; i++)
-  {
-    const unit = units[i];
-    if(!unit.is_alive) continue;
+  for (const unit of battleRoster.field) {
     if(unit.blooding) unit.get_hurt(2);
     if(!unit.is_alive) continue;
     if(unit.poison > 0)
@@ -403,16 +339,9 @@ function end_round()
   if(settle_battle()) return true;
   round++;
   document.getElementById("round_info_text").innerHTML = round;
-  for(let i = 0; i < units_count; i++)
-  {
-    if(units[i].is_alive)
-    {
-      if(units[i].commander_type == "player")
-      {
-        level_up(i, units[i].max_armor - units[i].armor);
-      }
-      units[i].armor = units[i].max_armor;
-    }
+  for (const unit of battleRoster.field) {
+    if (unit.commander_type === "player") level_up(unit.uuid, unit.max_armor - unit.armor);
+    unit.armor = unit.max_armor;
   }
   units_display_update();
   load_items();
@@ -427,32 +356,23 @@ function end_round()
     {
       if(items[i].type == "swamp" && items[i].triggered == false)
       {
-        for(let i = 0; i < units_count; i++)
+        for (const unit of battleRoster.field)
         {
-          if(units[i].side == 0 && units[i].is_alive)
+          if(unit.side === 0)
           {
-            units[i].poison += 2;
+            unit.poison += 2;
           }
         }
       }
       if(items[i].type == "thunder" && items[i].triggered == false)
       {
-        let temp = new Array();
-        for(let i = 0; i < units_count; i++)
-        {
-          if(units[i].side == 0 && units[i].is_alive)
-          {
-            temp.push({
-              health: units[i].health + units[i].armor,
-              id: units[i].uuid,
-            })
+        let strongest = null;
+        for (const unit of battleRoster.field) {
+          if (unit.side === 0 && (!strongest || unit.health + unit.armor > strongest.health + strongest.armor)) {
+            strongest = unit;
           }
         }
-        temp.sort(function(a,b){return (b.health - a.health)});
-        if(temp.length > 0)
-        {
-          units[temp[0].id].get_hurt(4);
-        }
+        if (strongest) strongest.get_hurt(4);
       }
       items.splice(i,1);
       i--;
@@ -520,7 +440,9 @@ function end_round()
 
 function summon_pangu_spirit()
 {
-  if (units.some(unit => unit.is_alive && unit.name === "spirit")) return;
+  for (const unit of battleRoster.field) {
+    if (unit.name === "spirit") return;
+  }
 
   const open = spirit_pos.filter(({x, y}) => is_empty_spawn_cell(x, y));
   const candidates = open.length ? open : spirit_pos;
@@ -540,11 +462,11 @@ function fake_pangu_skill_execute(skill)
   {
     case 0:
       {
-        for(let i = 0; i < units_count; i++)
+        for (const unit of battleRoster.field)
         {
-          if(units[i].is_alive && units[i].side == 0)
+          if(unit.side === 0)
           {
-            units[i].get_hurt(2);
+            unit.get_hurt(2);
           }
         }
         announcement_list.push("[第" + round + "回合]盘古发动八卦阵-乾天,对我方全体角色造成两点伤害!");
@@ -593,15 +515,15 @@ function fake_pangu_skill_execute(skill)
     case 3:
       {
         announcement_list.push("[第" + round + "回合]盘古发动八卦阵-坎水,巨大的水流将我方单位向左推动!");
-        for(let i = 0; i < units_count; i++)
+        for (const unit of battleRoster.field)
         {
-          if(units[i].side == 0 && units[i].is_alive)
+          if(unit.side === 0)
           {
-            for(let ty = get_max(0,units[i].y - 6); ty < units[i].y; ty++)
+            for(let ty = get_max(0,unit.y - 6); ty < unit.y; ty++)
             {
-              if(!is_unit_on(units[i].x, ty))
+              if(!is_unit_on(unit.x, ty))
               {
-                units[i].y = ty;
+                unit.y = ty;
                 break;
               }
             }

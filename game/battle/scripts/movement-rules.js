@@ -27,7 +27,7 @@
 
     function findReachableCells(state, unitId) {
         const { map, units } = state;
-        const actor = Number.isInteger(unitId) && units[unitId];
+        const actor = units.find(unit => unit.uuid === unitId);
         if (!actor) throw new RangeError('Unknown moving unit');
         if (!isInsideMap(map, actor.x, actor.y)) throw new RangeError('Moving unit is outside the map');
         if (!Number.isInteger(actor.speed)) throw new RangeError('Invalid movement speed');

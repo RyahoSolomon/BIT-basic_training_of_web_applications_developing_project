@@ -4,7 +4,7 @@
 
 ## 移动规则
 
-`MovementRules.findReachableCells(state, unitId)` 接收 `{ map, units }` 与单位在数组中的位置，返回有序的 `{ x, y, distance }` 数组。沿用现有坐标约定：`x` 是行，`y` 是列；`distance` 是实际最短路径的步数。
+`MovementRules.findReachableCells(state, unitId)` 接收 `{ map, units }` 与行动单位的稳定 ID，返回有序的 `{ x, y, distance }` 数组。沿用现有坐标约定：`x` 是行，`y` 是列；`distance` 是实际最短路径的步数。
 
 - 上下左右移动，每格花费一步，最大步数由单位 `speed` 决定；绕路也计入步数。
 - 地形编号 `4、11、16、17、18` 不可通行，其他现有地形维持原规则。

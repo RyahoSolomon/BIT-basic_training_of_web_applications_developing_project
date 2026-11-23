@@ -37,7 +37,8 @@ async function smoke({ evaluate, click, open, page }) {
       return {
         sameNodes: before.length === after.length && before.every((node, i) => node === after[i]),
         sameText: textNodes.every((node, i) => node === after.filter(node => node.tagName === 'A')[i].firstChild),
-        units: units.flatMap((unit, id) => {
+        units: read_battle_state().units.flatMap(unit => {
+          const id = unit.uuid;
           if (!unit.is_alive) return [];
           const image = document.getElementById('unit_' + id);
           const health = document.getElementById('health_text_' + id);
@@ -72,11 +73,11 @@ async function smoke({ evaluate, click, open, page }) {
 
   await startBattle();
   const movement = await evaluate(`(() => {
-    const hero = units[0];
+    const hero = battleRoster.all.get(0);
     const oldCell = [hero.x, hero.y];
     const oldImage = document.getElementById('unit_0');
     const oldHealth = document.getElementById('health_text_0');
-    const destination = MovementRules.findReachableCells(read_battle_state(), 0)[0];
+    const destination = MovementRules.findReachableCells(read_field_state(), 0)[0];
     if (!destination) throw new Error('Missing legal hero destination');
     move_selected_unit(destination.x, destination.y);
     return {moved: have_moved, position: [hero.x, hero.y], expected: [destination.x, destination.y],
@@ -97,7 +98,7 @@ async function smoke({ evaluate, click, open, page }) {
   console.log('PASS  a real player move keeps image and text nodes and moves its tooltip');
 
   const updates = await evaluate(`(() => {
-    const hero = units[0];
+    const hero = battleRoster.all.get(0);
     const names = ['unit', 'health_text', 'armor_text', 'defending', 'blooding', 'poison', 'poison_info',
       'reinforce', 'reinforce_info', 'exp_icon', 'level_info', 'exp_info'];
     const original = Object.fromEntries(names.map(name => [name, document.getElementById(name + '_0')]));
@@ -136,38 +137,35 @@ async function smoke({ evaluate, click, open, page }) {
 
   const lifecycle = await evaluate(`(() => {
     const heroImage = document.getElementById('unit_0');
-    const enemyId = units.findIndex(unit => unit.side === 1 && unit.is_alive);
-    const enemy = units[enemyId];
+    const enemyId = read_battle_state().units.find(unit => unit.side === 1 && unit.is_alive).uuid;
+    const enemy = battleRoster.all.get(enemyId);
     const enemyImage = document.getElementById('unit_' + enemyId);
     enemy.get_hurt(enemy.health + enemy.armor + 1);
     units_display_update();
     const deadRemoved = !enemyImage.isConnected && !document.getElementById('unit_' + enemyId);
-    const summonedId = units_count;
-    summon_unit(enemy.x, enemy.y, 'spirit');
-    const summoned = units[summonedId];
+    const summoned = summon_unit(enemy.x, enemy.y, 'spirit');
+    const summonedId = summoned.uuid;
     units_display_update();
     const summonedImage = document.getElementById('unit_' + summonedId);
     units_display_update();
     const summonedStable = summonedImage === document.getElementById('unit_' + summonedId);
 
-    // Reusing an array position must not transfer the old object's node to its replacement.
-    const replacement = new Goblin();
-    Object.assign(replacement, {x: summoned.x, y: summoned.y});
-    units[summonedId] = replacement;
+    summoned.get_hurt(summoned.health + summoned.armor);
+    const replacement = summon_unit(summoned.x, summoned.y, 'goblin');
     units_display_update();
-    const replacementImage = document.getElementById('unit_' + summonedId);
+    const replacementImage = document.getElementById('unit_' + replacement.uuid);
     const nodes = Array.from(document.getElementById('units').children);
-    return {deadRemoved, noUuid: summoned.uuid === undefined, summonedStable,
+    return {deadRemoved, distinctIds: enemy.uuid !== summonedId && replacement.uuid !== summonedId, summonedStable,
       replacementNew: replacementImage !== summonedImage && !summonedImage.isConnected,
       source: replacementImage.getAttribute('src'), expectedSource: replacement.icon,
       heroStable: heroImage === document.getElementById('unit_0'),
       duplicateIds: nodes.length !== new Set(nodes.map(node => node.id)).size};
   })()`);
-  assert.ok(lifecycle.deadRemoved && lifecycle.noUuid && lifecycle.summonedStable && lifecycle.replacementNew && lifecycle.heroStable);
+  assert.ok(lifecycle.deadRemoved && lifecycle.distinctIds && lifecycle.summonedStable && lifecycle.replacementNew && lifecycle.heroStable);
   assert.equal(lifecycle.source, lifecycle.expectedSource);
   assert.equal(lifecycle.duplicateIds, false);
   await page(battlePage);
-  console.log('PASS  death removes old nodes, summons without uuid keep theirs, and replacement objects receive new nodes');
+  console.log('PASS  death removes old nodes, summons keep their own nodes, and replacement objects receive new nodes');
 }
 
 withBrowser(smoke).catch(error => {

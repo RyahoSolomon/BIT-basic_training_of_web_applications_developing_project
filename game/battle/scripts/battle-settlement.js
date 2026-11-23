@@ -3,7 +3,7 @@ let battle_settlement_started = false;
 
 function read_battle_outcome_state() {
     return {
-        level: level, round: round, units: units, spiritCount: spirit_count,
+        level: level, round: round, units: Array.from(battleRoster.all.values()), spiritCount: spirit_count,
         achievements: achievements, perfectLevels: current_info.perfect_level_complete,
     };
 }

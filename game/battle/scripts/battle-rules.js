@@ -13,9 +13,10 @@
         return unit.max_range + 2;
     }
 
-    function requireUnit(state, id) {
-        if (!Number.isInteger(id) || !state.units[id]) throw new RangeError('Unknown battle unit');
-        return state.units[id];
+    function unitIndex(state, id) {
+        const index = state.units.findIndex(unit => unit.uuid === id);
+        if (index < 0) throw new RangeError('Unknown battle unit');
+        return index;
     }
 
     function requireAmount(amount) {
@@ -33,8 +34,8 @@
         }
     }
 
-    function addExperience(state, id, amount, events) {
-        const unit = { ...state.units[id] };
+    function addExperience(state, index, amount, events) {
+        const unit = { ...state.units[index] };
         unit.exp += amount;
         // 保留原有数值规则：经验严格超过阈值时升一级，每次结算至多升一级。
         const threshold = EXPERIENCE_THRESHOLDS[unit.level - 1];
@@ -42,7 +43,7 @@
             unit.exp -= threshold;
             unit.level++;
         }
-        state.units[id] = unit;
+        state.units[index] = unit;
         const players = state.units.filter(candidate => candidate.commander_type === 'player');
         if (players.length > 0 && players.every(candidate => candidate.level >= 6)) {
             unlock(state, 'ach7', events);
@@ -50,18 +51,20 @@
     }
 
     function gainExperience(state, unitId, amount) {
-        requireUnit(state, unitId);
+        const index = unitIndex(state, unitId);
         requireAmount(amount);
         const next = copyState(state);
         const events = [];
-        addExperience(next, unitId, amount, events);
+        addExperience(next, index, amount, events);
         return { state: next, events };
     }
 
     function resolveDamage(state, { targetId, amount, sourceId = null, ignoreArmor = false }) {
-        const target = requireUnit(state, targetId);
+        const index = unitIndex(state, targetId);
+        const target = state.units[index];
         requireAmount(amount);
-        const source = sourceId == null ? null : requireUnit(state, sourceId);
+        const sourceIndex = sourceId == null ? -1 : unitIndex(state, sourceId);
+        const source = state.units[sourceIndex];
         // 已死亡单位不再结算伤害，也不重复发放经验、计数或死亡事件。
         if (!target.is_alive) return { state, events: [], died: false };
 
@@ -73,7 +76,7 @@
             armor: target.armor - absorbed,
             health: Math.max(0, target.health - (amount - absorbed)),
         };
-        next.units[targetId] = unit;
+        next.units[index] = unit;
         if (unit.health > 0) return { state: next, events, died: false };
 
         unit.is_alive = false;
@@ -81,10 +84,10 @@
         if (unit.name === 'spirit') next.spiritCount++;
 
         if (source && unit.side === 1 && unit.side !== source.side && source.commander_type === 'player') {
-            addExperience(next, sourceId, unit.exp, events);
-            next.units.forEach((ally, id) => {
-                if (id !== sourceId && ally.commander_type === 'player' && ally.is_alive) {
-                    addExperience(next, id, Math.floor(unit.exp / 4), events);
+            addExperience(next, sourceIndex, unit.exp, events);
+            next.units.forEach((ally, allyIndex) => {
+                if (allyIndex !== sourceIndex && ally.commander_type === 'player' && ally.is_alive) {
+                    addExperience(next, allyIndex, Math.floor(unit.exp / 4), events);
                 }
             });
         }

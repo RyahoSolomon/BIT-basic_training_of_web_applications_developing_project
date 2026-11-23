@@ -4,11 +4,11 @@ const { getCandidates, chooseAction } = require('../game/battle/scripts/ai-rules
 const { findReachableCells } = require('../game/battle/scripts/movement-rules.js');
 
 function actor(overrides = {}) {
-  return { x: 0, y: 0, side: 1, is_alive: true, speed: 1, min_range: 1, max_range: 1, AI_type: 'normal', ...overrides };
+  return { uuid: 0, x: 0, y: 0, side: 1, is_alive: true, speed: 1, min_range: 1, max_range: 1, AI_type: 'normal', ...overrides };
 }
 
 function enemy(x, y, overrides = {}) {
-  return { x, y, side: 0, is_alive: true, ...overrides };
+  return { uuid: 1, x, y, side: 0, is_alive: true, ...overrides };
 }
 
 function freeze(value) {
@@ -41,7 +41,7 @@ test('all attack destinations retain equal priority even when enemy distances di
 });
 
 test('minimum range and enemy-blocked target searches preserve the existing targeting rules', () => {
-  const state = { map: [[0, 0, 0, 0]], units: [actor({ min_range: 2, max_range: 3 }), enemy(0, 2), enemy(0, 3)] };
+  const state = { map: [[0, 0, 0, 0]], units: [actor({ min_range: 2, max_range: 3 }), enemy(0, 2), enemy(0, 3, { uuid: 2 })] };
   const candidates = getCandidates(state, 0);
   assert.deepEqual(candidates.attackMoves, []);
   assert.deepEqual(chooseAction(state, 0, () => { throw new Error('Only one candidate'); }),
@@ -58,10 +58,10 @@ test('unreachable enemies remain outside target search even inside nominal attac
 test('equidistant targets keep grid traversal order instead of unit-array order', () => {
   const state = {
     map: Array.from({ length: 3 }, () => [0, 0, 0]),
-    units: [actor({ x: 1, y: 1 }), enemy(2, 0), enemy(2, 2)],
+    units: [actor({ x: 1, y: 1 }), enemy(2, 0), enemy(2, 2, { uuid: 53 })],
   };
   const destination = getCandidates(state, 0).attackMoves.find(move => move.x === 2 && move.y === 1);
-  assert.equal(destination.targetId, 2, 'y + 1 is visited before y - 1');
+  assert.equal(destination.targetId, 53, 'y + 1 is visited before y - 1');
 });
 
 test('move-only decisions approach the closest enemy and do not randomize a unique best cell', () => {

@@ -66,14 +66,13 @@
       initial_achievements();
       var operation_count = 0;
       var height = 9;
-      var current_act_unit = 0;
+      var current_act_unit = null;
       var have_moved = false;
       var width = 20;
       var level = current_info.level;//当前关卡内部代号
       var map;//储存地图格子
       var current_state = "waiting";
-      var units_count = 0;
-      var units = new Array();//储存单位
+      let battleRoster = new BattleRoster();
       var items = new Array();
       var round = 0;
       var selected_operation = "";//当前选取操作
@@ -151,7 +150,7 @@
       initialize_mission_book();
       window.addEventListener('game:player-name-changed', () => {
         displayName = GameProfile.getName();
-        for (const unit of units) {
+        for (const unit of battleRoster.all.values()) {
           if (unit.name === 'user') unit.name_cn = displayName;
         }
         if (map) units_display_update();

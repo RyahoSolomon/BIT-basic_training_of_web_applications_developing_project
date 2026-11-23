@@ -13,7 +13,7 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
     await pointerClick(selector);
   }
   async function portrait(id) {
-    const selector = await evaluate(`'#hover_initial_mask_' + units[${id}].x + '_' + units[${id}].y`);
+    const selector = await evaluate(`'#hover_initial_mask_' + battleRoster.all.get(${id}).x + '_' + battleRoster.all.get(${id}).y`);
     await click(selector);
   }
   async function active(id, phase = 'player') {
@@ -38,14 +38,14 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
     await evaluate(`(() => {
       map = Array.from({length: height}, () => Array(width).fill(7));
       yedai_level = {level: 4, exp: 0};
-      units = [new Protagonist(0), new YuanLan(1), new YeDai(2), new Goblin(3), new Goblin(4)];
+      battleRoster = new BattleRoster([new Protagonist(), new YuanLan(), new YeDai(), new Goblin(), new Goblin()]);
       const positions = [[4,2], [3,2], [5,2], [4,5], [7,14]];
-      units.forEach((unit, id) => Object.assign(unit, {
+      read_battle_state().units.forEach((unit, id) => Object.assign(unit, {
         x: positions[id][0], y: positions[id][1], health: 30, max_health: 30,
         armor: 0, max_armor: 0, attack: 3, AI_type: 'wait',
       }));
-      units[2].max_range = 3;
-      units_count = units.length;
+      battleRoster.all.get(2).max_range = 3;
+
       items = [];
       current_act_unit = 0;
       round = 3;
@@ -75,7 +75,7 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   await portrait(2);
   await click('#operation_hover_initial_mask_0');
   await click('#mask img[id="5_3"]');
-  assert.deepEqual(await evaluate('[current_act_unit, units[2].x, units[2].y, have_moved]'), [2,5,3,true]);
+  assert.deepEqual(await evaluate('[current_act_unit, battleRoster.all.get(2).x, battleRoster.all.get(2).y, have_moved]'), [2,5,3,true]);
   await gray(2, false);
   await portrait(1);
   assert.equal(await evaluate('have_moved'), false);
@@ -84,7 +84,7 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   await click('#operation_hover_initial_mask_0');
   assert.equal(await evaluate('selected_operation'), '', 'The moved actor must not regain the move button');
   await evaluate('move_selected_unit(5, 4)');
-  assert.deepEqual(await evaluate('[units[2].x, units[2].y]'), [5,3]);
+  assert.deepEqual(await evaluate('[battleRoster.all.get(2).x, battleRoster.all.get(2).y]'), [5,3]);
   await portrait(0);
   await click('#operation_hover_initial_mask_0');
   assert.ok(await evaluate('document.getElementById("mask").children.length > 0'));
@@ -94,13 +94,13 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   await portrait(2);
   await click('#operation_hover_initial_mask_1');
   await click('#mask img[id="4_5"]');
-  assert.deepEqual(await evaluate('[current_act_unit, units[3].health, battle_turn_flow.phase]'), [2,27,'waiting']);
+  assert.deepEqual(await evaluate('[current_act_unit, battleRoster.all.get(3).health, battle_turn_flow.phase]'), [2,27,'waiting']);
   assert.equal(await evaluate('select_player_unit(1)'), false, 'Waiting must not accept another actor');
   await gray(2, true);
   await active(0);
   await portrait(2);
   assert.equal(await evaluate('current_act_unit'), 0, 'A finished actor cannot be selected again');
-  assert.equal(await evaluate('units[3].health'), 27);
+  assert.equal(await evaluate('battleRoster.all.get(3).health'), 27);
   await portrait(1);
   await skip();
   await active(0);
@@ -123,22 +123,22 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   await portrait(2);
   await click('#operation_hover_initial_mask_0');
   await click('#mask img[id="5_4"]');
-  assert.deepEqual(await evaluate('[units[2].x, units[2].y, have_moved]'), [5,4,true]);
+  assert.deepEqual(await evaluate('[battleRoster.all.get(2).x, battleRoster.all.get(2).y, have_moved]'), [5,4,true]);
   console.log('PASS  moved actors can return to attack, finish in reverse order, gray once and reset next round');
 
   await startBattle(1, true);
-  await evaluate('units[0].health = 20; units[2].cooldown[1] = 1; units[2].y = 6; units_display_update()');
-  const [baseAttack, baseSpeed] = await evaluate('[units[0].attack, units[0].speed]');
+  await evaluate('battleRoster.all.get(0).health = 20; battleRoster.all.get(2).cooldown[1] = 1; battleRoster.all.get(2).y = 6; units_display_update()');
+  const [baseAttack, baseSpeed] = await evaluate('[battleRoster.all.get(0).attack, battleRoster.all.get(0).speed]');
   await portrait(2);
   await click('#operation_hover_initial_mask img[onclick="selected_buff()"]');
   assert.equal(await evaluate('document.querySelector(\'#mask img[id="3_2"]\')'), null, 'An ally six cells away is out of range');
   await click('#mask img[id="4_2"]');
-  assert.deepEqual(await evaluate('[current_act_unit, units[0].health, units[0].reinforce, has_unit_acted(units[2]), has_unit_acted(units[0])]'),
+  assert.deepEqual(await evaluate('[current_act_unit, battleRoster.all.get(0).health, battleRoster.all.get(0).reinforce, has_unit_acted(battleRoster.all.get(2)), has_unit_acted(battleRoster.all.get(0))]'),
     [2,22,3,true,false], 'A friendly target at max_range + 2 receives three rounds of protection');
   await active(0);
   await click('#operation_hover_initial_mask_1');
   await click('#mask img[id="3_2"]');
-  assert.deepEqual(await evaluate('[current_act_unit, units[1].health, has_unit_acted(units[0]), has_unit_acted(units[1])]'),
+  assert.deepEqual(await evaluate('[current_act_unit, battleRoster.all.get(1).health, has_unit_acted(battleRoster.all.get(0)), has_unit_acted(battleRoster.all.get(1))]'),
     [0,26,true,false], 'An attack target keeps priority over avatar selection, including friendly fire');
   console.log('PASS  friendly skill and attack targets retain priority over portrait switching');
 
@@ -149,7 +149,7 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
     await click('#operation_hover_initial_mask_0');
   }
   await active(0);
-  const protection = () => evaluate('[units[0].reinforce, units[0].attack, units[0].speed]');
+  const protection = () => evaluate('[battleRoster.all.get(0).reinforce, battleRoster.all.get(0).attack, battleRoster.all.get(0).speed]');
   assert.deepEqual(await protection(), [2, baseAttack + 1, baseSpeed + 1]);
   await portrait(2);
   await click('#operation_hover_initial_mask img[onclick="selected_buff()"]');
@@ -166,8 +166,8 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
 
   await active(0);
   const shield = '#operation_hover_initial_mask img[onclick="selected_defend()"]';
-  const shieldStats = () => evaluate('[units[0].attack, units[0].speed, units[0].max_armor, units[0].armor]');
-  await evaluate('units[0].level = 5');
+  const shieldStats = () => evaluate('[battleRoster.all.get(0).attack, battleRoster.all.get(0).speed, battleRoster.all.get(0).max_armor, battleRoster.all.get(0).armor]');
+  await evaluate('battleRoster.all.get(0).level = 5');
   await click(shield);
   assert.deepEqual(await shieldStats(), [baseAttack - 1, baseSpeed - 1, 4, 4]);
   await active(1);
@@ -177,7 +177,7 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
     await click('#operation_hover_initial_mask_0');
   }
   await active(0);
-  await evaluate('units[0].level = 6');
+  await evaluate('battleRoster.all.get(0).level = 6');
   await click(shield);
   assert.deepEqual(await shieldStats(), [baseAttack, baseSpeed, 0, 0]);
   await active(0);
@@ -231,7 +231,7 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   await portrait(1);
   await active(1);
   await portrait(0);
-  await evaluate('units[1].is_alive=false; units[1].health=0; units_display_update()');
+  await evaluate('battleRoster.recordDeath(battleRoster.all.get(1)); battleRoster.all.get(1).health=0; units_display_update()');
   await portrait(1);
   assert.equal(await evaluate('current_act_unit'), 0);
   assert.equal(await evaluate('document.getElementById("unit_1")'), null);

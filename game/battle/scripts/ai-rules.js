@@ -14,10 +14,10 @@
     function enemyPositions(units, side) {
         const opposingSide = side === 0 ? 1 : 0;
         const enemies = new Map();
-        units.forEach((unit, id) => {
+        units.forEach(unit => {
             const key = cellKey(unit);
             if (unit.is_alive && unit.side === opposingSide && !enemies.has(key)) {
-                enemies.set(key, id);
+                enemies.set(key, unit.uuid);
             }
         });
         return enemies;
@@ -54,7 +54,7 @@
     }
 
     function getCandidates(state, unitId) {
-        const attacker = state.units[unitId];
+        const attacker = state.units.find(unit => unit.uuid === unitId);
         const reachableCells = movement.findReachableCells(state, unitId);
         const enemies = enemyPositions(state.units, attacker.side);
         const attackMoves = [];
@@ -70,7 +70,7 @@
     }
 
     function chooseAction(state, unitId, random = Math.random) {
-        const unit = state.units[unitId];
+        const unit = state.units.find(unit => unit.uuid === unitId);
         const wait = { type: 'wait', x: unit.x, y: unit.y };
         if (unit.AI_type === 'wait') return wait;
 

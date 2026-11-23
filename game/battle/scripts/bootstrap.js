@@ -4,6 +4,7 @@ function pre_load()
   load_map(level);
   initial_board();
   initial_units(level);
+  current_act_unit = next_pending_unit();
   if(level == 4)
   {
     summon_pangu_spirit();

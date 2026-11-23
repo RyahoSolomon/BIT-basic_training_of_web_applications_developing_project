@@ -177,18 +177,18 @@ async function smoke(browser) {
     await click('#check_mission_info_mask');
     assert.ok((await evaluate('document.querySelector("#task_book[open]").textContent')).includes('战斗新名'));
     await click('#mission_confirm_button');
-    const beforeBattle = await evaluate('({ round, current_state, operation_count, units: units.map(unit => ({ uuid: unit.uuid, x: unit.x, y: unit.y, health: unit.health, armor: unit.armor })) })');
+    const beforeBattle = await evaluate('({ round, current_state, operation_count, units: read_battle_state().units.map(unit => ({ uuid: unit.uuid, x: unit.x, y: unit.y, health: unit.health, armor: unit.armor })) })');
     await rename('在场新名');
-    assert.deepEqual(await evaluate('({ round, current_state, operation_count, units: units.map(unit => ({ uuid: unit.uuid, x: unit.x, y: unit.y, health: unit.health, armor: unit.armor })) })'), beforeBattle,
+    assert.deepEqual(await evaluate('({ round, current_state, operation_count, units: read_battle_state().units.map(unit => ({ uuid: unit.uuid, x: unit.x, y: unit.y, health: unit.health, armor: unit.armor })) })'), beforeBattle,
       'Renaming reset or advanced the active battle');
     const hero = await evaluate(`(() => {
-      const hero = units.find(unit => unit.name === 'user');
+      const hero = read_battle_state().units.find(unit => unit.name === 'user');
       return { name: hero.name_cn, title: document.getElementById('hover_initial_mask_' + hero.x + '_' + hero.y).title };
     })()`);
     assert.equal(hero.name, '在场新名');
     assert.ok(hero.title.includes('在场新名'));
     await click('[data-settings-close]');
-    await evaluate('units.find(unit => unit.name === "user").get_hurt(999)');
+    await evaluate('read_battle_state().units.find(unit => unit.name === "user").get_hurt(999)');
     assert.ok((await evaluate('document.getElementById("announcement").textContent')).includes('在场新名在战场上陨落了'));
     console.log('PASS  battle mission, active hero tooltip and later announcements use the new name without resetting combat');
   } finally {

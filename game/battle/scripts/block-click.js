@@ -14,20 +14,17 @@ function click_block(i,j)
   if(selected_operation == 'attack')
   {
     //console.log("lalala");
-    for(let cur = 0; cur < units_count; cur++)
-    {
-      if(units[cur].x == i && units[cur].y == j && units[cur].is_alive)
-      {
-        units[cur].get_hurt(units[current_act_unit].attack, current_act_unit);
-        selected_operation = "";
-        units_display_update();
-        load_items();
-        reset_mask();
-        document.getElementById("operation_hover_initial_mask").innerHTML = '';
-        clear_operation_hover_mask();
-        end_turn();
-        return;
-      }
+    const target = living_unit_at(i, j);
+    if (target) {
+      target.get_hurt(battleRoster.all.get(current_act_unit).attack, current_act_unit);
+      selected_operation = "";
+      units_display_update();
+      load_items();
+      reset_mask();
+      document.getElementById("operation_hover_initial_mask").innerHTML = '';
+      clear_operation_hover_mask();
+      end_turn();
+      return;
     }
   }
 }
@@ -36,10 +33,10 @@ function move_selected_unit(x, y)
 {
   if(!can_player_act()) return;
   if(have_moved) return;
-  const destinations = MovementRules.findReachableCells(read_battle_state(), current_act_unit);
+  const destinations = MovementRules.findReachableCells(read_field_state(), current_act_unit);
   if(!destinations.some(cell => cell.x === x && cell.y === y)) return;
 
-  const unit = units[current_act_unit];
+  const unit = battleRoster.all.get(current_act_unit);
   unit.x = x;
   unit.y = y;
   have_moved = true;
@@ -57,11 +54,12 @@ function move_selected_unit(x, y)
 function place_trap_on(cx, cy, attack)
 {
   if(!can_player_act()) return;
+  const actor = battleRoster.all.get(current_act_unit);
   let temp = new Trap(attack, current_act_unit);
   temp.x = cx;
   temp.y = cy;
   items.push(temp);
-  units[current_act_unit].current_cooldown[0] = units[current_act_unit].cooldown[0];
+  actor.current_cooldown[0] = actor.cooldown[0];
   units_display_update();
   reset_mask();
   load_items();
@@ -72,25 +70,15 @@ function place_trap_on(cx, cy, attack)
 function use_ice_storm(cx, cy, damage)
 {
   if(!can_player_act()) return;
-  for(let i = cx - 2; i <= cx + 2; i++)
-  {
-    for(let j = cy - 2; j <= cy + 2; j ++)
-    {
-      if(i < 0 || i > height || j <0  || j>width)
-      {
-        continue;
-      }
-      for(let cur = 0; cur < units_count; cur++)
-      {
-        if(units[cur].x == i && units[cur].y == j && units[cur].is_alive)
-        {
-          //console.log("受伤:" + cur);
-          units[cur].get_hurt(damage, current_act_unit);
-        }
+  const actor = battleRoster.all.get(current_act_unit);
+  for (let x = cx - 2; x <= cx + 2; x++) {
+    for (let y = cy - 2; y <= cy + 2; y++) {
+      for (const target of battleRoster.field) {
+        if (target.x === x && target.y === y) target.get_hurt(damage, current_act_unit);
       }
     }
   }
-  units[current_act_unit].current_cooldown[0] = units[current_act_unit].cooldown[0];
+  actor.current_cooldown[0] = actor.cooldown[0];
   units_display_update();
   reset_mask();
   load_items();
@@ -101,53 +89,33 @@ function use_ice_storm(cx, cy, damage)
 function whack(cx, cy, damage)
 {
   if(!can_player_act()) return;
-  for(let cur = 0; cur < units_count; cur++)
-  {
-    if(units[cur].x == cx && units[cur].y == cy && units[cur].is_alive)
-    {
-      units[current_act_unit].get_hurt(2, null, { ignoreArmor: true });
-      units[cur].armor -= Math.floor(units[cur].armor / 2);
-      units[cur].blooding = true;
-      units[cur].get_hurt(damage, current_act_unit);
-      selected_operation = "";
-      units[current_act_unit].current_cooldown[1] = units[current_act_unit].cooldown[1];
-      units_display_update();
-      load_items();
-      reset_mask();
-      document.getElementById("operation_hover_initial_mask").innerHTML = '';
-      clear_operation_hover_mask();
-      end_turn();
-      return;
-    }
+  const actor = battleRoster.all.get(current_act_unit);
+  const target = living_unit_at(cx, cy);
+  if (target) {
+    actor.get_hurt(2, null, { ignoreArmor: true });
+    target.armor -= Math.floor(target.armor / 2);
+    target.blooding = true;
+    target.get_hurt(damage, current_act_unit);
+    selected_operation = "";
+    actor.current_cooldown[1] = actor.cooldown[1];
+    units_display_update();
+    load_items();
+    reset_mask();
+    document.getElementById("operation_hover_initial_mask").innerHTML = '';
+    clear_operation_hover_mask();
+    end_turn();
+    return;
   }
 }
 
 function poison_cloud(cx, cy, damage)
 {
   if(!can_player_act()) return;
-  for(let i = cx - 2; i <= cx + 2; i++)
-  {
-    for(let j = cy - 2; j <= cy + 2; j ++)
-    {
-      if(i < 0 || i > height || j < 0  || j > width)
-      {
-        continue;
-      }
-      if(manhattan_distance_cal(cx, cy, i ,j) > 2)
-      {
-        continue;
-      }
-      for(let cur = 0; cur < units_count; cur++)
-      {
-        if(units[cur].x == i && units[cur].y == j && units[cur].is_alive)
-        {
-          //console.log("受伤:" + cur);
-          units[cur].poison += 4;
-        }
-      }
-    }
+  const actor = battleRoster.all.get(current_act_unit);
+  for (const target of battleRoster.field) {
+    if (manhattan_distance_cal(cx, cy, target.x, target.y) <= 2) target.poison += 4;
   }
-  units[current_act_unit].current_cooldown[1] = units[current_act_unit].cooldown[1];
+  actor.current_cooldown[1] = actor.cooldown[1];
   units_display_update();
   reset_mask();
   load_items();
@@ -155,25 +123,28 @@ function poison_cloud(cx, cy, damage)
   end_turn();
 }
 
-function reinforce(target)
+function reinforce(targetId)
 {
   if(!can_player_act()) return;
-  units[target].armor = units[target].max_armor;
-  units[target].blooding = false;
-  units[target].poison = false;
-  units[target].health += 2;
-  if(units[target].health > units[target].max_health)
+  const actor = battleRoster.all.get(current_act_unit);
+  const target = battleRoster.all.get(targetId);
+  if (!battleRoster.field.has(target)) return;
+  target.armor = target.max_armor;
+  target.blooding = false;
+  target.poison = false;
+  target.health += 2;
+  if(target.health > target.max_health)
   {
-    units[target].health = units[target].max_health;
+    target.health = target.max_health;
   }
-  if(units[target].reinforce === 0)
+  if(target.reinforce === 0)
   {
-    units[target].attack += 1;
-    units[target].speed += 1;
+    target.attack += 1;
+    target.speed += 1;
   }
-  units[target].reinforce = BattleRules.REINFORCE_ROUNDS;
+  target.reinforce = BattleRules.REINFORCE_ROUNDS;
   selected_operation = "";
-  units[current_act_unit].current_cooldown[1] = units[current_act_unit].cooldown[1];
+  actor.current_cooldown[1] = actor.cooldown[1];
   units_display_update();
   load_items();
   reset_mask();

@@ -1,6 +1,6 @@
 class Unit
 {
-  constructor(uuid)
+  constructor()
   {
     this.name = "";
     //经验 玩家角色经验用作计算升级 电脑角色经验用作被击杀后击杀者获得滴经验
@@ -11,8 +11,6 @@ class Unit
     this.reinforce = 0;
     //流血:每回合结束受到点伤害
     this.blooding = false;
-    /*唯一id,用于识别角色*/
-    this.uuid = uuid;
     this.defending = false;
     //定义阵营,0是队友,1是对手
     this.side = 0;
@@ -74,9 +72,9 @@ class Unit
 
 class PlayerUnit extends Unit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.name = "";
     this.name_cn = "未定义名字";
     this.commander_type = "player";
@@ -91,9 +89,9 @@ class PlayerUnit extends Unit
 
 class ComputerUnit extends Unit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.commander_type = "computer";
     this.AI_type = "normal";
     this.commander = new Computer();
@@ -102,9 +100,9 @@ class ComputerUnit extends Unit
 
 class Protagonist extends PlayerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.name = "user";
     this.name_cn = displayName;
     //level:等级
@@ -171,9 +169,9 @@ class Protagonist extends PlayerUnit
 
 class YuanLan extends PlayerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.name = "yuanlan";
     this.name_cn = "鸢阑";
     //level:等级
@@ -236,9 +234,9 @@ class YuanLan extends PlayerUnit
 
 class YeDai extends PlayerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.name = "yedai";
     this.name_cn = "叶岱";
     //level:等级
@@ -304,9 +302,9 @@ class YeDai extends PlayerUnit
 
 class Ghoul extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.exp = 6;
     //定义阵营,0是队友,1是对手
     this.side = 1;
@@ -330,9 +328,9 @@ class Ghoul extends ComputerUnit
 
 class Goblin extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.exp = 5;
     //定义阵营,0是队友,1是对手
     this.side = 1;
@@ -361,9 +359,9 @@ class Goblin extends ComputerUnit
 
 class Fay extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.exp = 9;
     //定义阵营,0是队友,1是对手
     this.side = 1;
@@ -392,9 +390,9 @@ class Fay extends ComputerUnit
 
 class FaySupervision extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.exp = 25;
     //定义阵营,0是队友,1是对手
     this.side = 1;
@@ -423,9 +421,9 @@ class FaySupervision extends ComputerUnit
 
 class Alghoul extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.exp = 14;
     //定义阵营,0是队友,1是对手
     this.side = 1;
@@ -449,9 +447,9 @@ class Alghoul extends ComputerUnit
 
 class GiantGoblin extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.exp = 12;
     //定义阵营,0是队友,1是对手
     this.side = 1;
@@ -480,9 +478,9 @@ class GiantGoblin extends ComputerUnit
 
 class MysteryMan extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.exp = 20;
     //定义阵营,0是队友,1是对手
     this.side = 1;
@@ -506,9 +504,9 @@ class MysteryMan extends ComputerUnit
 
 class MysteryWitcher extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.exp = 14;
     //定义阵营,0是队友,1是对手
     this.side = 1;
@@ -537,9 +535,9 @@ class MysteryWitcher extends ComputerUnit
 
 class Zijue extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.name = "zijue";
     this.name_cn = "梓决";
     this.exp = 0;
@@ -566,9 +564,9 @@ class Zijue extends ComputerUnit
 
 class TaiShangLaoJun extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.name = "taishanglaojun";
     this.AI_type = "wait";
     this.name_cn = "太上老君";
@@ -594,9 +592,9 @@ class TaiShangLaoJun extends ComputerUnit
 
 class PanguSpirit extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.name = "spirit";
     this.name_cn = "盘古元神";
     this.exp = 10;
@@ -621,9 +619,9 @@ class PanguSpirit extends ComputerUnit
 
 class Desperate extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.name = "desperate";
     this.name_cn = "死士";
     this.exp = 0;
@@ -649,9 +647,9 @@ class Desperate extends ComputerUnit
 
 class FayWarrior extends ComputerUnit
 {
-  constructor(uuid)
+  constructor()
   {
-    super(uuid);
+    super();
     this.exp = 0;
     //定义阵营,0是队友,1是对手
     this.side = 0;

@@ -17,7 +17,7 @@ function show_move_attack_preview(x, y)
 {
   load_hover_mask(x, y);
   let html = '';
-  for(const cell of basic_attack_cells(units[current_act_unit], x, y))
+  for(const cell of basic_attack_cells(battleRoster.all.get(current_act_unit), x, y))
   {
     const mask = cell.occupied ? 'can-attack' : 'touchable';
     html += `<img src="assets/images/mask/${mask}.png" alt=""

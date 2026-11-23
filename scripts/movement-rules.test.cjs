@@ -5,7 +5,7 @@ const {
 } = require('../game/battle/scripts/movement-rules.js');
 
 function unit(overrides = {}) {
-  return { x: 0, y: 0, side: 0, speed: 3, is_alive: true, ...overrides };
+  return { uuid: 0, x: 0, y: 0, side: 0, speed: 3, is_alive: true, ...overrides };
 }
 
 function board(rows, columns) {
@@ -134,9 +134,9 @@ test('switching sides and player/computer control does not change movement rules
 test('movement uses the requested actor rather than an implicit current unit or uuid', () => {
   const state = {
     map: board(2, 4),
-    units: [unit({ speed: 0 }), unit({ x: 1, y: 3, side: 1, speed: 1 })],
+    units: [unit({ speed: 0 }), unit({ uuid: 17, x: 1, y: 3, side: 1, speed: 1 })],
   };
-  assert.deepEqual(findReachableCells(state, 1), [
+  assert.deepEqual(findReachableCells(state, 17), [
     { x: 0, y: 3, distance: 1 }, { x: 1, y: 2, distance: 1 },
   ]);
   assert.deepEqual(findReachableCells(state, 0), []);
