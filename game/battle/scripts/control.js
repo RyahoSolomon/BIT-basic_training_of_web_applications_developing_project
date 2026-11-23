@@ -22,25 +22,14 @@ function get_max(a, b)
   return b;
 }
 
-function is_in_map(cx, cy)
+function living_unit_at(x, y)
 {
-  if(cx >= height || cy >= width || cx < 0 || cy < 0)
-  {
-    return false;
-  }
-  return true;
+  return units.find(unit => unit.is_alive && unit.x === x && unit.y === y);
 }
 
-function is_unit_on(cx,cy)
+function is_unit_on(x, y)
 {
-  for(let cur = 0; cur < units_count; cur++)
-  {
-    if(units[cur].x == cx && units[cur].y == cy && units[cur].is_alive)
-    {
-      return true;
-    }
-  }
-  return false;
+  return Boolean(living_unit_at(x, y));
 }
 
 function is_enemy_unit_on(cx,cy)
@@ -100,198 +89,89 @@ function switch_side(given_side)
   return 0;
 }
 
-function summon_unit(cx, cy, type)
+const summon_types = new Map([
+  ["goblin", Goblin], ["ghoul", Ghoul], ["giant_goblin", GiantGoblin], ["alghoul", Alghoul],
+  ["mystery_man", MysteryMan], ["mystery_witcher", MysteryWitcher],
+  ["spirit", PanguSpirit], ["fay_warrior", FayWarrior],
+]);
+
+// 援军沿用原有顺序：先相邻四格，再向外两格，最后四个对角格。
+const nearby_spawn_offsets = [
+  [1, 0], [0, 1], [-1, 0], [0, -1],
+  [2, 0], [0, 2], [-2, 0], [0, -2],
+  [1, 1], [1, -1], [-1, 1], [-1, -1],
+];
+
+function is_empty_spawn_cell(x, y)
 {
-  //在指定位置生成一个怪物,需要保证合法
-  switch(type)
-  {
-    case "goblin":
-      {
-        units.push(new Goblin());
-        break;
-      }
-    case "ghoul":
-      {
-        units.push(new Ghoul());
-        break;
-      }
-    case "giant_goblin":
-      {
-        units.push(new GiantGoblin());
-        break;
-      }
-    case "alghoul":
-      {
-        units.push(new Alghoul());
-        break;
-      }
-    case "mystery_man":
-      {
-        units.push(new MysteryMan());
-        break;
-      }
-    case "mystery_witcher":
-      {
-        units.push(new MysteryWitcher());
-        break;
-      }
-    case "spirit":
-      {
-        units.push(new PanguSpirit());
-        break;
-      }
-    case "fay_warrior":
-      {
-        units.push(new FayWarrior());
-        break;
-      }
-    default:
-      {
-        units.push(new Goblin());
-      }
-  }
-  units[units_count].x = cx;
-  units[units_count].y = cy;
-  units_count++;
+  return MovementRules.isWalkableTerrain(map[x]?.[y]) && !is_unit_on(x, y);
 }
 
-function summon_unit_in_range(cx, cy, type)
+function nearby_spawn_cell(x, y)
 {
-  //尝试以cx cy为中心生成怪物
-  if(type == null)
-  {
-    type = "goblin";
+  for (const [dx, dy] of nearby_spawn_offsets) {
+    if (is_empty_spawn_cell(x + dx, y + dy)) return {x: x + dx, y: y + dy};
   }
-  x = cx;
-  y = cy;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
+  return null;
+}
+
+function nearest_empty_spawn_cell(x, y)
+{
+  let nearest = null;
+  let shortest = Infinity;
+  for (let row = 0; row < map.length; row++) {
+    for (let col = 0; col < map[row].length; col++) {
+      const distance = manhattan_distance_cal(x, y, row, col);
+      if (distance < shortest && is_empty_spawn_cell(row, col)) {
+        nearest = {x: row, y: col};
+        shortest = distance;
+      }
+    }
   }
-  x = cx + 1;
-  y = cy;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
+  return nearest;
+}
+
+function summon_unit(x, y, type, occupied = "skip")
+{
+  if (!MovementRules.isInsideMap(map, x, y)) return null;
+  const occupant = living_unit_at(x, y);
+  const walkable = MovementRules.isWalkableTerrain(map[x][y]);
+  let position = {x, y};
+  if (occupant || !walkable) {
+    if (occupied === "nearby") {
+      position = nearby_spawn_cell(x, y);
+      if (!position) return null;
+    } else if (occupied === "displace" && walkable) {
+      const destination = nearest_empty_spawn_cell(x, y);
+      if (!destination) {
+        throw new Error(`无法在 (${x}, ${y}) 强制生成 ${type}：全图没有可移走占位单位的合法空格。`);
+      }
+      Object.assign(occupant, destination);
+    } else {
+      return null;
+    }
   }
-  x = cx;
-  y = cy + 1;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
-  x = cx - 1;
-  y = cy;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
-  x = cx;
-  y = cy - 1;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
-  x = cx + 2;
-  y = cy;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
-  x = cx;
-  y = cy + 2;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
-  x = cx - 2;
-  y = cy;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
-  x = cx;
-  y = cy - 2;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
-  x = cx + 1;
-  y = cy + 1;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
-  x = cx + 1;
-  y = cy - 1;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
-  x = cx - 1;
-  y = cy + 1;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
-  x = cx - 1;
-  y = cy - 1;
-  if(is_in_map(x, y) && !is_unit_on(x, y))
-  {
-    summon_unit(x, y, type);
-    return;
-  }
+
+  const UnitType = summon_types.get(type) ?? Goblin;
+  const unit = new UnitType();
+  Object.assign(unit, position);
+  units_count = units.push(unit);
+  return unit;
 }
 
 function summon_random_type(cx, cy)
 {
-  let key = Math.floor(Math.random() * 14);
-  if(key <= 3)
-  {
-    return;
-  }
-  if(key <= 4)
-  {
-    summon_unit_in_range(cx, cy, "mystery_man");
-    return;
-  }
-  if(key <= 5)
-  {
-    summon_unit_in_range(cx, cy, "mystery_witcher");
-    return;
-  }
-  if(key <= 6)
-  {
-    summon_unit_in_range(cx, cy, "alghoul");
-    return;
-  }
-  if(key <= 7)
-  {
-    summon_unit_in_range(cx, cy, "giant_goblin");
-    return;
-  }
-  if(key <= 10)
-  {
-    summon_unit_in_range(cx, cy, "ghoul");
-    return;
-  }
-  if(key <= 13)
-  {
-    summon_unit_in_range(cx, cy, "goblin");
-    return;
-  }
+  const roll = Math.floor(Math.random() * 14);
+  if (roll < 4) return;
+
+  let type;
+  if (roll === 4) type = "mystery_man";
+  else if (roll === 5) type = "mystery_witcher";
+  else if (roll === 6) type = "alghoul";
+  else if (roll === 7) type = "giant_goblin";
+  else if (roll < 11) type = "ghoul";
+  else type = "goblin";
+  summon_unit(cx, cy, type, "nearby");
 }
 
 function reset_operations()
@@ -374,59 +254,6 @@ function is_designated_unit_dead(name)
     }
   }
   return true;
-}
-
-function is_all_designated_units_dead(name)
-{
-  for(let i = 0; i < units_count; i++)
-  {
-    if(units[i].name == name)
-    {
-      if(units[i].is_alive)
-      {
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
-function fuck_away(id)
-{
-  //强制让指定实体离开原位置
-  let diss = 0;
-  while(true)
-  {
-    diss++;
-    for(let i = units[id].x - diss; i <= units[id].x + diss; i++)
-    {
-      if(is_in_map(i, units[id] + diss) && !is_unit_on(i, units[id].y + diss))
-      {
-        units[id].x = i;
-        units[id].y += diss;
-        return;
-      }
-      if(is_in_map(i, units[id] - diss) && !is_unit_on(i, units[id].y - diss))
-      {
-        units[id].x = i;
-        units[id].y -= diss;
-        return;
-      }
-    }
-    for(let ty = units[id].y - diss + 1; ty <= units[id].y + diss - 1; ty++)
-    {
-      if(is_in_map(units[id].x + diss, ty) && !is_unit_on(units[id].x + diss, ty))
-      {
-        units[id].x = units[id].x + diss;
-        units[id].y = ty;
-      }
-      if(is_in_map(units[id].x - diss, ty) && !is_unit_on(units[id].x - diss, ty))
-      {
-        units[id].x = units[id].x - diss;
-        units[id].y = ty;
-      }
-    }
-  }
 }
 
 function battle_progress_snapshot()
@@ -645,9 +472,9 @@ function end_round()
       {
         if(round % 5 == 0)
         {
-          summon_unit_in_range(2, 1, "ghoul");
-          summon_unit_in_range(6, 2, "ghoul");
-          summon_unit_in_range(5, 0, "goblin");
+          summon_unit(2, 1, "ghoul", "nearby");
+          summon_unit(6, 2, "ghoul", "nearby");
+          summon_unit(5, 0, "goblin", "nearby");
           announcement_list.push("[第" + round + "回合]盘古召唤了怪物援军!");
           load_annoucement();
         }
@@ -676,8 +503,8 @@ function end_round()
         }
         if(achievements.ach2 && round % 7 == 0)
         {
-          summon_unit_in_range(1, 7, "fay_warrior");
-          summon_unit_in_range(7, 12, "fay_warrior");
+          summon_unit(1, 7, "fay_warrior", "nearby");
+          summon_unit(7, 12, "fay_warrior", "nearby");
           announcement_list.push("[第" + round + "回合][妖族监国]妖族决不退缩!妖族英勇的战士们!随我帮助" + displayName + "保护阵法死士!");
           load_annoucement();
         }
@@ -693,34 +520,13 @@ function end_round()
 
 function summon_pangu_spirit()
 {
-  if(is_all_designated_units_dead("spirit"))
-  {
-    console.log("已击杀元神数:" + spirit_count);
-    let availiable_pos = new Array();
-    for(let i = 0; i < spirit_pos.length; i++)
-    {
-      if(!is_unit_on(spirit_pos[i].x, spirit_pos[i].y))
-      {
-        availiable_pos.push(spirit_pos[i]);
-      }
-    }
-    if(availiable_pos.length > 0)
-    {
-      let k = Math.floor(Math.random() * availiable_pos.length);
-      summon_unit(availiable_pos[k].x, availiable_pos[k].y, "spirit");
-    }
-    else{
-      let k = Math.floor(Math.random() * spirit_pos.length);
-      for(let i = 0; i < units_count; i++)
-      {
-        if(units[i].x == spirit_pos[k].x && units[i].y == spirit_pos[k].y)
-        {
-          fuck_away(i);
-          break;
-        }
-        summon_unit(spirit_pos[k].x, spirit_pos[k].y, "spirit");
-      }
-    }
+  if (units.some(unit => unit.is_alive && unit.name === "spirit")) return;
+
+  const open = spirit_pos.filter(({x, y}) => is_empty_spawn_cell(x, y));
+  const candidates = open.length ? open : spirit_pos;
+  if (!candidates.length) return;
+  const {x, y} = candidates[Math.floor(Math.random() * candidates.length)];
+  if (summon_unit(x, y, "spirit", "displace")) {
     announcement_list.push("[第" + round + "回合]盘古真灵出现了!快去消灭它!");
     load_annoucement();
   }
@@ -828,13 +634,13 @@ function fake_pangu_skill_execute(skill)
     case 6:
       {
         announcement_list.push("[第" + round + "回合]盘古发动八卦阵-巽风,召唤封豨助战!");
-        summon_unit_in_range(2, 17, "giant_goblin");
+        summon_unit(2, 17, "giant_goblin", "nearby");
         break;
       }
     case 7:
       {
         announcement_list.push("[第" + round + "回合]盘古发动八卦阵-艮山,召唤恶鬼助战!");
-        summon_unit_in_range(2, 17, "alghoul");
+        summon_unit(2, 17, "alghoul", "nearby");
         break;
       }
   }

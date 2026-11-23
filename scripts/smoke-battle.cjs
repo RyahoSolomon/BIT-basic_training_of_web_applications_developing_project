@@ -94,6 +94,91 @@ async function smoke({ evaluate, click, page, open }) {
   console.log('PASS  repeated damage and three real round endings cannot count one spirit more than once');
 
   await startBattle();
+  for (const occupantIndex of [0, 2]) {
+    const placement = await evaluate(`(() => {
+      const origin = spirit_pos[0];
+      const blockers = spirit_pos.map(pos => Object.assign(new Goblin(), pos));
+      const occupant = blockers[0];
+      const dead = Object.assign(new Goblin(), origin, {is_alive: false});
+      units = ${occupantIndex} === 0 ? [...blockers, dead] : [dead, blockers[1], occupant, ...blockers.slice(2)];
+      units_count = units.length;
+      map = map.map(row => row.map(() => 4));
+      for (const {x, y} of spirit_pos) map[x][y] = 7;
+      // Only one legal destination, beyond the reinforcement search radius.
+      map[0][0] = 7;
+      const before = units_count;
+      const skipped = summon_unit(origin.x, origin.y, 'ghoul') === null;
+      const random = Math.random;
+      try {
+        Math.random = () => 0;
+        summon_pangu_spirit();
+        summon_pangu_spirit();
+      } finally { Math.random = random; }
+      const spirit = units[before];
+      return {skipped, added: units_count - before, length: units.length, spirit: spirit instanceof PanguSpirit,
+        atOrigin: spirit?.x === origin.x && spirit?.y === origin.y,
+        displaced: [occupant.x, occupant.y], deadStayed: dead.x === origin.x && dead.y === origin.y,
+        othersStayed: blockers.slice(1).every((unit, i) =>
+          unit.x === spirit_pos[i + 1].x && unit.y === spirit_pos[i + 1].y)};
+    })()`);
+    assert.deepEqual(placement, {skipped: true, added: 1, length: 6, spirit: true, atOrigin: true,
+      displaced: [0, 0], deadStayed: true, othersStayed: true});
+  }
+  const lastCell = await evaluate(`(() => {
+    units = spirit_pos.map(pos => Object.assign(new Goblin(), pos));
+    units_count = units.length;
+    map = map.map(row => row.map(() => 4));
+    for (const {x, y} of spirit_pos) map[x][y] = 7;
+    const before = JSON.stringify(units);
+    const announcements = JSON.stringify(announcement_list);
+    let errorMessage = '';
+    try {
+      summon_pangu_spirit();
+    } catch (error) {
+      errorMessage = error.message;
+    }
+    const fullBoardUnchanged = before === JSON.stringify(units) && units_count === units.length &&
+      announcements === JSON.stringify(announcement_list);
+    units[2].is_alive = false;
+    summon_pangu_spirit();
+    const spirit = units[4];
+    return {errorMessage, fullBoardUnchanged, count: units_count, usedVacancy: spirit instanceof PanguSpirit &&
+      spirit.x === spirit_pos[2].x && spirit.y === spirit_pos[2].y};
+  })()`);
+  assert.match(lastCell.errorMessage, /强制生成 spirit.*没有.*合法空格/);
+  assert.ok(lastCell.fullBoardUnchanged);
+  assert.equal(lastCell.count, 5);
+  assert.ok(lastCell.usedVacancy);
+  console.log('PASS  occupied spirit origins displace only the live blocker and summon exactly once');
+
+  await startBattle(5);
+  const reinforcements = await evaluate(`(() => {
+    const blocker = units.find(unit => unit.name === 'user');
+    Object.assign(blocker, {x: 4, y: 18});
+    map[5][18] = 4;
+    // The third spawn has no legal cell within two steps, but the board has room elsewhere.
+    for (let x = 5; x <= 8; x++) {
+      for (let y = 16; y < 20; y++) {
+        if (Math.abs(x - 7) + Math.abs(y - 18) <= 2) map[x][y] = 4;
+      }
+    }
+    map[7][18] = 7;
+    const lastBlocker = units.find(unit => unit.name === 'yedai');
+    Object.assign(lastBlocker, {x: 7, y: 18});
+    const before = units_count;
+    const random = Math.random;
+    try {
+      Math.random = () => 0.99;
+      end_round();
+    } finally { Math.random = random; }
+    return {positions: units.slice(before).map(unit => [unit.x, unit.y, unit instanceof Goblin]),
+      blockers: [blocker, lastBlocker].map(unit => [unit.x, unit.y]), added: units_count - before};
+  })()`);
+  assert.deepEqual(reinforcements, {positions: [[4, 19, true], [1, 18, true]],
+    blockers: [[4, 18], [7, 18]], added: 2});
+  console.log('PASS  sixth-chapter reinforcements use free origins or nearby walkable cells and skip a blocked area');
+
+  await startBattle();
   const sameRoundDeath = await evaluate(`(() => {
     const spirit = units.find(unit => unit.name === 'spirit' && unit.is_alive);
     spirit.health = 1;

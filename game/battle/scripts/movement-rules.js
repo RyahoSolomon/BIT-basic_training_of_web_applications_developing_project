@@ -67,5 +67,5 @@
         return destinations;
     }
 
-    return { findReachableCells, getWalkableNeighbors, isWalkableTerrain };
+    return { findReachableCells, getWalkableNeighbors, isInsideMap, isWalkableTerrain };
 });
