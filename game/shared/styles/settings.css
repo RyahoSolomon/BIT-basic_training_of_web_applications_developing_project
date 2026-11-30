@@ -22,8 +22,8 @@
     line-height: 1;
     touch-action: manipulation;
 }
-[data-settings-open] { display: block; width: clamp(38px, 7vh, 78px); }
-[data-settings-open] img, #game-settings button img {
+[data-settings-open], .achievement-return { display: block; width: clamp(38px, 7vh, 78px); }
+[data-settings-open] img, #game-settings button img, .achievement-return img {
     display: block;
     width: 100%;
     height: auto;

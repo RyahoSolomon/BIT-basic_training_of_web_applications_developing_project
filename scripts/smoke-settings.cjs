@@ -66,6 +66,9 @@ async function smoke({ evaluate, pointerClick: click, page, open, cdp, until }) 
       music: { volume: 50, muted: false }, sound: { volume: 50, muted: false },
     });
     await panel();
+    assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('#game-settings .settings-actions button'),
+      button => button.getAttribute('aria-label'))`), ['导入存档', '导出存档'],
+      'Main-menu settings must offer only import and export actions');
     await click('[data-save-download]');
     assert.match(await evaluate('document.querySelector(".settings-status").textContent'), /请先开始游戏/);
     assert.equal(await evaluate('window.savePickerCalls'), 0);
@@ -155,6 +158,8 @@ async function smoke({ evaluate, pointerClick: click, page, open, cdp, until }) 
       GamePreferences.setVolume('sound', 20);
     `);
     await panel();
+    assert.equal(await evaluate('document.querySelectorAll("#game-settings [data-menu-leave]").length'), 0,
+      'Starting a game must not add a return action to main-menu settings');
     assert.ok(await evaluate('!!document.querySelector("[data-save-upload]")'));
     const { root } = await cdp.send('DOM.getDocument');
     const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type="file"][data-save-file]' });

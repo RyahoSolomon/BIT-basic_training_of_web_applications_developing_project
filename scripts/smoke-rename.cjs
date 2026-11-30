@@ -8,6 +8,7 @@ const { replaceName } = require('./smoke-player-helpers.cjs');
 const fixture = require('./fixtures/progress.json');
 
 const menu = 'game/pages/menu.html';
+const achievements = 'game/pages/achievements.html';
 const map = 'game/map/index.html';
 const scene = 'game/story/chapter-2/plot-after.html';
 
@@ -23,15 +24,19 @@ async function smoke(browser) {
     await click('[data-settings-open]');
     await until('settings open', () => evaluate('document.getElementById("game-settings").open'));
   }
-  async function menuWithoutName() {
+  async function settingsWithoutName(label) {
     const before = await storage();
     await settings();
     assert.equal(await evaluate('document.querySelectorAll("#game-settings .settings-name, #game-settings [data-player-name], #game-settings [data-name-edit]").length'), 0,
-      'Main-menu settings must not show a character name or provide a rename button');
+      label + ' settings must not show a character name or provide a rename button');
     assert.equal(await evaluate('document.querySelectorAll("#game-settings [data-volume-toggle]").length'), 2,
       'Hiding the name must retain both volume controls');
     await click('[data-settings-close]');
-    assert.deepEqual(await storage(), before, 'Opening main-menu settings changed the name or save');
+    assert.deepEqual(await storage(), before, 'Opening ' + label + ' settings changed the name or save');
+  }
+  async function visitAchievements() {
+    await click('[href="achievements.html"]');
+    await page(achievements);
   }
   async function edit() {
     const name = await evaluate('GameProfile.getName()');
@@ -67,13 +72,37 @@ async function smoke(browser) {
   try {
     await open(menu);
     assert.equal(await evaluate('GameProfile.getName()'), '', 'A fresh game must not display a default character name');
-    await menuWithoutName();
+    await settingsWithoutName('Main-menu');
+    await visitAchievements();
+    assert.ok(await evaluate(`(() => {
+      const link = document.querySelector('.achievement-return');
+      const gear = document.querySelector('[data-settings-open]').getBoundingClientRect();
+      const box = link.getBoundingClientRect();
+      const icon = link.querySelector('img');
+      const settingsIcon = document.querySelector('#game-settings [data-menu-leave] img');
+      return box.top > gear.bottom && box.left === gear.left && box.right === gear.right
+        && icon?.naturalWidth > 0 && icon.src === settingsIcon.src;
+    })()`), 'The achievement return control must reuse the settings icon and align below the gear');
+    assert.deepEqual(await evaluate(`(() => {
+      const link = document.querySelector('.achievement-return');
+      return { text: link.textContent.trim(), title: link.title, name: link.getAttribute('aria-label') };
+    })()`), { text: '', title: '返回主菜单', name: '返回主菜单' });
+    await click('.achievement-return');
+    await page(menu);
+    await visitAchievements();
+    await settingsWithoutName('Achievement-page');
+    await key('Tab', 9);
+    assert.ok(await evaluate('document.activeElement.matches(".achievement-return")'));
+    await key('Enter', 13);
+    await page(menu);
     assert.equal(await evaluate('localStorage.getItem("playerName")'), null, 'Main-menu settings selected a display name');
     assert.equal(await evaluate('localStorage.getItem("game.save")'), null, 'Main-menu settings created a game before the player started');
     assert.equal(await evaluate('localStorage.getItem("current")'), null);
     await evaluate('GameProgress.importSave(' + JSON.stringify(JSON.stringify(fixture)) + ')');
-    await menuWithoutName();
-    console.log('PASS  main-menu settings omit name and rename controls with or without a save');
+    await settingsWithoutName('Main-menu');
+    await visitAchievements();
+    await settingsWithoutName('Achievement-page');
+    console.log('PASS  main-menu and achievement settings omit name and rename controls with or without a save; achievements return directly by mouse or keyboard');
     await open(map);
     await settings();
     assert.equal(await evaluate('document.querySelector("[data-player-name]").textContent'), fixture.playerName,
@@ -131,7 +160,7 @@ async function smoke(browser) {
     assert.deepEqual(withoutTimestamp(exported), withoutTimestamp(expectedSave));
     await click('[data-menu-leave]');
     await page(menu);
-    await menuWithoutName();
+    await settingsWithoutName('Main-menu');
     assert.equal(await evaluate('GameProfile.getName()'), name, 'Returning to the menu discarded the chosen name');
     await click('#continue-game');
     await page(map);

@@ -18,6 +18,14 @@
             width: 100%;
             overflow: hidden;
         }
+        .achievement-return { margin-top: .5rem; }
+        @media (hover: hover) and (pointer: fine) {
+            .achievement-return:hover img { filter: brightness(1.12); }
+        }
+        .achievement-return:focus-visible {
+            outline: 2px solid #f0cc84;
+            outline-offset: 3px;
+        }
         /*body{
             margin: 0;
             padding: 0;
@@ -227,6 +235,10 @@
                 </div>
             </div>
         </div>
-        <div class="button-group" data-settings-host></div>
+        <div class="button-group" data-settings-host data-settings-context="achievements">
+            <a class="achievement-return" href="menu.html" title="返回主菜单" aria-label="返回主菜单">
+                <img src="../assets/images/leave.png" alt="" draggable="false">
+            </a>
+        </div>
 </body>
 </html>

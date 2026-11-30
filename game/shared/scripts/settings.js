@@ -57,8 +57,10 @@
     function mount() {
         const host = document.querySelector('[data-settings-host]');
         if (!host) return;
-        const showName = host.dataset.settingsContext !== 'menu';
-        host.innerHTML = `<button type="button" data-settings-open title="设置" aria-label="设置"><img src="${asset('settings.png')}" alt="" draggable="false"></button>`;
+        const context = host.dataset.settingsContext;
+        const isMenu = context === 'menu';
+        const showName = !isMenu && context !== 'achievements';
+        host.insertAdjacentHTML('afterbegin', `<button type="button" data-settings-open title="设置" aria-label="设置"><img src="${asset('settings.png')}" alt="" draggable="false"></button>`);
         const dialog = document.createElement('dialog');
         dialog.id = 'game-settings';
         dialog.setAttribute('aria-labelledby', 'settings-title');
@@ -81,7 +83,7 @@
             <p class="settings-status" role="status" aria-live="polite"></p>
             <div class="settings-actions">
                 <button type="button" data-save-upload title="导入存档" aria-label="导入存档"><img src="${asset('upload.png')}" alt="" draggable="false"><span>导入</span></button>
-                <button type="button" data-menu-leave title="保存并返回主菜单" aria-label="保存并返回主菜单"><img src="${asset('leave.png')}" alt="" draggable="false"><span>返回</span></button>
+                ${isMenu ? '' : `<button type="button" data-menu-leave title="保存并返回主菜单" aria-label="保存并返回主菜单"><img src="${asset('leave.png')}" alt="" draggable="false"><span>返回</span></button>`}
                 <button type="button" data-save-download title="导出存档" aria-label="导出存档"><img src="${asset('download.png')}" alt="" draggable="false"><span>导出</span></button>
             </div>
             <input type="file" data-save-file accept=".json,application/json" hidden>`;
@@ -106,7 +108,7 @@
                     : (value ? 'sound_on.png' : 'sound_off.png'));
             }
         }
-        host.querySelector('button').addEventListener('click', event => {
+        host.querySelector('[data-settings-open]').addEventListener('click', event => {
             event.stopPropagation();
             status.textContent = '';
             render();
@@ -142,7 +144,7 @@
                 catch (error) { render(); report(error); }
             });
         }
-        dialog.querySelector('[data-menu-leave]').addEventListener('click', () => {
+        dialog.querySelector('[data-menu-leave]')?.addEventListener('click', () => {
             try {
                 try { GameProgress.saveAuto(); } catch (error) { if (error.code !== 'NO_PROGRESS') throw error; }
                 window.location.href = new URL('pages/menu.html', base).href;
