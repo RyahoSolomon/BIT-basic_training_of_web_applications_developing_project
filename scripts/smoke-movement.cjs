@@ -218,7 +218,7 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
       have_moved = false;
       initial_board();
       reset_mask();
-      reset_operations();
+      render_operation_buttons([]);
       const random = Math.random;
       try {
         Math.random = () => 0;

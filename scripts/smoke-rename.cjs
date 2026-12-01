@@ -206,9 +206,14 @@ async function smoke(browser) {
     await click('#check_mission_info_mask');
     assert.ok((await evaluate('document.querySelector("#task_book[open]").textContent')).includes('战斗新名'));
     await click('#mission_confirm_button');
-    const beforeBattle = await evaluate('({ round, current_state, operation_count, units: read_battle_state().units.map(unit => ({ uuid: unit.uuid, x: unit.x, y: unit.y, health: unit.health, armor: unit.armor })) })');
+    const battleState = `({
+      round, current_state,
+      operations: document.querySelectorAll('#operation_hover_initial_mask button').length,
+      units: read_battle_state().units.map(({ uuid, x, y, health, armor }) => ({ uuid, x, y, health, armor }))
+    })`;
+    const beforeBattle = await evaluate(battleState);
     await rename('在场新名');
-    assert.deepEqual(await evaluate('({ round, current_state, operation_count, units: read_battle_state().units.map(unit => ({ uuid: unit.uuid, x: unit.x, y: unit.y, health: unit.health, armor: unit.armor })) })'), beforeBattle,
+    assert.deepEqual(await evaluate(battleState), beforeBattle,
       'Renaming reset or advanced the active battle');
     const hero = await evaluate(`(() => {
       const hero = read_battle_state().units.find(unit => unit.name === 'user');

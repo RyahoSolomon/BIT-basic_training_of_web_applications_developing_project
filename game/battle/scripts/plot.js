@@ -1,66 +1,38 @@
-// 全局变量定义 // 控制动画执行的变量
-let imageContainer = document.getElementById('plot_mask_img'); // 获取 image-container
+let currentTextIndex = 0;
 
-function initial_variables()
-{
-  imageContainer = document.getElementById('plot_mask_img'); // 获取 image-container
+// 对白遮住整条行动栏，显示期间键盘焦点也应跳过它。
+function set_battle_controls_inert(inert) {
+  document.getElementById('operation_hover_initial_mask').inert = inert;
+  document.getElementById('battle-toolbar').inert = inert;
 }
 
-// 监听 DOMContentLoaded 事件
-// document.addEventListener('DOMContentLoaded', function () {
-//     // 根据变量 executeAnimation 的值决定是否执行动画
-//     if (executeAnimation === 1) {
-//         console.log("监听到!");
-//         startSlideImageAnimation();
-//     }
-
-//     // 为 image-container 添加点击事件，最后一次点击触发滑出页面动画
-//     imageContainer.addEventListener('click', function () {
-//         if (executeAnimation === 1 && currentTextIndex >= 9) {
-//             slideImage.style.bottom = '-20vh'; // 改变 bottom 值滑出页面
-//         }
-//     });
-// });
-
-// 开始 slideImage 动画的函数
-function loadPlots()
-{
-  document.getElementById("plot").innerHTML = '<div class = "plot_container"><div class="name_container"><div id = "name_content" class="name_content"></div></div><div class = "plot_text_container"><div id = "plot_text_content" class="plot_text_content" ></div></div></div>';
-  document.getElementById("plot_mask").innerHTML = '<img src = "assets/images/mask/plot-mask.png" id = "plot_mask_img">';
-  initial_variables();
-  if(level == 2)
-  {
-    initialPlotCLickListener();
+function loadPlots() {
+  const plot = document.getElementById('plot');
+  plot.replaceChildren(document.getElementById('battle-dialogue').content.cloneNode(true));
+  set_battle_controls_inert(true);
+  currentTextIndex = 0;
+  const dialogue = plot.querySelector('.plot_container');
+  if (level === 3) {
+    document.getElementById('name_content').textContent = '太上老君';
+    document.getElementById('plot_text_content').textContent = '呼,三位侠客,谢谢你们来救援,我这老骨头实在是打不动架了.';
+    dialogue.disabled = true;
+    document.getElementById('plot_option').hidden = false;
+    document.getElementById('dialogue_option_1').focus();
+  } else {
+    document.getElementById('name_content').textContent = '系统';
+    document.getElementById('plot_text_content').textContent = '你找到了本关隐藏线索,点击对话框查看剧情';
+    dialogue.focus();
   }
-  let initial_name = "系统";
-  let initial_text = "你找到了本关隐藏线索,点击对话框查看剧情";
-  if(level == 3)
-  {
-    initial_name = "太上老君";
-    initial_text = "呼,三位侠客,谢谢你们来救援,我这老骨头实在是打不动架了."
-    document.getElementById("plot_mask").onclick = "";
-    initial_dialogue_option();
-    document.getElementById("plot_mask_img").style.cursor = "default";
-  }
-  document.getElementById("name_content").textContent = initial_name;
-  document.getElementById("plot_text_content").textContent = initial_text;
 }
 
-function initial_dialogue_option()
-{
-  document.getElementById("plot_option").innerHTML += '<div id = "dialogue_option_1" class = "dialogue_option"><div class = "dialogue_option_text">这是在下该做的,我们继续战斗去了!</div></div><div id = "dialogue_option_2" class = "dialogue_option"><div class = "dialogue_option_text">太上老君您好...我想问您一些关于人族炼丹配方的事...</div></div>';
-  document.getElementById("plot_option_masks").innerHTML = '<img src = "assets/images/mask/dialogue-option-mask.png" id = "diaglogue_option_mask_1" class = "diaglogue_option_mask" onmouseenter = "load_dialogue_hover_mask(0)" onmouseleave = "clear_dialogue_hover_mask()" onclick = "leave_dialogue()"><img src = "assets/images/mask/dialogue-option-mask.png" id = "diaglogue_option_mask_2" class = "diaglogue_option_mask" onmouseenter = "load_dialogue_hover_mask(1)" onmouseleave = "clear_dialogue_hover_mask()" onclick = "continue_dialogue()">' 
-}
-
-function continue_dialogue()
-{
+function continue_dialogue() {
   if (!battle_save_is_current()) return;
   current_info.hidden_clue_poison = true;
-  document.getElementById("plot_option").innerHTML = "";
-  document.getElementById("plot_option_masks").innerHTML = "";
-  document.getElementById("plot_option_hover_masks").innerHTML = "";
   localStorage.setItem("current", JSON.stringify(current_info));
-  document.getElementById("plot_mask_img").style.cursor = "pointer";
+  document.getElementById('plot_option').hidden = true;
+  const dialogue = document.querySelector('#plot .plot_container');
+  dialogue.disabled = false;
+  dialogue.focus();
   for(let i = 0; i < items.length; i++)
   {
     if(items[i].type == "trigger")
@@ -69,23 +41,15 @@ function continue_dialogue()
       break;
     }
   }
-  initialPlotCLickListener();
   showNextText();
 }
 
-function leave_dialogue()
-{
-  console.log("点击!");
-  document.getElementById("plot").innerHTML = "";
-  document.getElementById("plot_mask").innerHTML = "";
-  document.getElementById("plot_option").innerHTML = "";
-  document.getElementById("plot_option_masks").innerHTML = "";
-  document.getElementById("plot_option_hover_masks").innerHTML = "";
-}
-
-function initialPlotCLickListener()
-{
-  imageContainer.addEventListener('click', showNextText);
+function leave_dialogue() {
+  const plot = document.getElementById('plot');
+  const hadFocus = plot.contains(document.activeElement);
+  plot.replaceChildren();
+  set_battle_controls_inert(false);
+  if (hadFocus) document.querySelector('#operation_hover_initial_mask button:enabled')?.focus();
 }
 
 function renderPlotText(index) {
@@ -96,32 +60,12 @@ function renderPlotText(index) {
 }
 
 function showNextText() {
-  //console.log("输出名字儿!" + currentTextIndex);
-  if(level == 2)
-  {
-    if(currentTextIndex <= 8)
-    {
-      renderPlotText(currentTextIndex);
-    }
-    else
-    {
-      document.getElementById("plot").innerHTML = '';
-      document.getElementById("plot_mask").innerHTML = '';
-    }
+  const lastLine = level === 3 ? 13 : 8;
+  if (currentTextIndex > lastLine) {
+    leave_dialogue();
+    return;
   }
-  else if(level == 3)
-  {
-    if(currentTextIndex <= 13)
-    {
-      renderPlotText(currentTextIndex);
-    }
-    else
-    {
-      document.getElementById("plot").innerHTML = '';
-      document.getElementById("plot_mask").innerHTML = '';
-    }
-  }
-	currentTextIndex++;
+  renderPlotText(currentTextIndex++);
 }
 
 function getPlotTeller(id)

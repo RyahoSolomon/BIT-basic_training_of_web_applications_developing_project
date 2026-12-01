@@ -293,7 +293,7 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
     })()`);
     await withTab('game/pages/menu.html', async other => {
       if (replacement === 'new game') {
-        await other.evaluate(`document.querySelector('a[onclick="return construct()"]').click();
+        await other.evaluate(`document.querySelector('#start-game').click();
           const input = document.querySelector('#player-name');
           input.value = 'test';
           input.dispatchEvent(new Event('input'));

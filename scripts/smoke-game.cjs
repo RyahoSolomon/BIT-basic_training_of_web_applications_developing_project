@@ -6,7 +6,7 @@ const { startGame } = require('./smoke-player-helpers.cjs');
 const { openingToMap, readScene } = require('./smoke-story-helpers.cjs');
 
 async function smoke(browser) {
-  const { evaluate, click, page, cdp, until } = browser;
+  const { evaluate, click, pointerClick, pressKey, page, cdp, until } = browser;
   await cdp.send('Page.navigate', { url: pathToFileURL(path.resolve(__dirname, '../index.html')).href });
   await page('game/pages/menu.html');
   await startGame(browser);
@@ -35,11 +35,25 @@ async function smoke(browser) {
   assert.equal(await evaluate('level'), 0);
   assert.equal(await evaluate('GameProgress.capture().progress.isFirstPlay'), false);
   assert.deepEqual(await evaluate('openedTutorials'), [], 'First battle must not open the tutorial automatically');
-  await click('#mission_confirm_button');
-  assert.ok(await evaluate('document.querySelector("#unit_0") && !!document.querySelector("#operation_button_0")'));
-  await click('#guide_hover_initial_mask');
+  await pressKey('Enter');
+  assert.ok(await evaluate('!document.querySelector("#task_book").open && document.querySelector("#unit_0")'));
+
+  // Follow the Tab order through the first player's action bar and toolbar.
+  await evaluate('document.querySelector("[data-settings-open]").focus()');
+  const buttons = await evaluate('Array.from(document.querySelectorAll(".battle-control:enabled"), button => button.id)');
+  assert.ok(buttons.includes('operation_hover_initial_mask_0') && buttons.includes('check_mission_info_mask'));
+  for (const id of buttons) {
+    await pressKey('Tab');
+    assert.equal(await evaluate('document.querySelector("button:focus-visible")?.id'), id);
+    assert.notEqual(await evaluate('getComputedStyle(document.activeElement).outlineStyle'), 'none');
+    if (id === 'operation_hover_initial_mask_0') {
+      await pressKey('Space');
+      assert.equal(await evaluate('selected_operation'), 'move');
+    }
+  }
+  await pointerClick('#guide_hover_initial_mask', { xFraction: 0.98 });
   assert.deepEqual(await evaluate('openedTutorials'), [pathToFileURL(path.resolve(__dirname, '../docs/game-guide.pdf')).href]);
-  await click('#skip_game_hover_initial_mask');
+  await pointerClick('#skip_game_hover_initial_mask');
   await page('game/battle/results/level-1/win.html');
   assert.match(await evaluate('document.querySelector(".result_inform").textContent'), /胜利/);
 }

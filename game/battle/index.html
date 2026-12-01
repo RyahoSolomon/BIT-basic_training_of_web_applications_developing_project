@@ -64,7 +64,6 @@
       var achievements = localStorage.getItem(username + 'achievement');
       initial_game_info();
       initial_achievements();
-      var operation_count = 0;
       var height = 9;
       var current_act_unit = null;
       var have_moved = false;
@@ -84,8 +83,6 @@
       var thunder_pos = new Array();
       var spirit_count = 0;
       var exp_threshold = BattleRules.EXPERIENCE_THRESHOLDS;
-      var currentTextIndex = 0;
-      var executeAnimation = 0;
     </script>
     <link rel="stylesheet" href="../shared/styles/settings.css">
 </head>
@@ -97,10 +94,6 @@
     <div id = 'UI'>
       <img id = "round_info" src = "assets/images/ui/round-info.png">
       <a id = "round_info_text">0</a>
-      <img id = "skip_game_button" src = "assets/images/ui/skip-game.png">
-      <img id = "guide_button" src = "assets/images/ui/guide.png">
-      <img id = "back_to_map" class = "control_button" src = "assets/images/ui/back-to-map.png">
-      <img id = "check_mission_info" class = "control_button" src = "assets/images/ui/check-mission-info.png">
       <div id = "announcement_board">
         <div id = "announcement"></div>
       </div>
@@ -108,18 +101,17 @@
     <div id = 'items'></div>
     <div id = 'units'></div>
     <div id = 'selected_box'></div>
-    <div id = 'operation_buttons'></div>
-    <div id = 'operations'></div>
     <div id = 'hover_mask'></div>
     <div id = 'hover_initial_mask'></div>
-    <div id = 'operation_hover_initial_mask'></div>
-    <div id = 'other_buttons_hover_mask'></div>
-    <div id = 'other_buttons_hover_initial_mask'>
-      <img id = "skip_game_hover_initial_mask" src = "assets/images/mask/transparent-other-button.png" onclick = "win()" onmouseenter = "load_skip_game_hover_mask()" onmouseleave="reset_other_buttons_hover_mask()" title = "跳过游戏:自动获得游戏胜利,但有可能错过关键剧情和隐藏结局触发.">
-      <img id = "guide_hover_initial_mask" src = "assets/images/mask/transparent-other-button.png" onclick = "window.open('../../docs/game-guide.pdf')" onmouseenter = "load_guide_hover_mask()" onmouseleave="reset_other_buttons_hover_mask()" title = "查看教程">
-      <img id = "back_to_map_mask" class = "control_hover_initial_mask" src = "assets/images/mask/control-button-mask.png" onclick = "window.location.href = '../map/index.html'" onmouseenter = "load_control_button_hover_mask(0)" onmouseleave="reset_other_buttons_hover_mask()" title = "返回大地图(不保存本场战役获得的经验,但保留成就和隐藏线索)">
-      <button type="button" id="check_mission_info_mask" class="control_hover_initial_mask" title="回顾任务目标" aria-label="回顾任务目标" aria-haspopup="dialog" aria-controls="task_book"
-        onmouseenter="load_control_button_hover_mask(1)" onmouseleave="reset_other_buttons_hover_mask()"></button>
+    <div id="operation_hover_initial_mask" role="group" aria-label="战斗行动" tabindex="-1"></div>
+    <div id="battle-toolbar">
+      <button type="button" class="battle-control" id="skip_game_hover_initial_mask" onclick="win()"
+        title="跳过游戏：自动获得游戏胜利，但有可能错过关键剧情和隐藏结局触发。"><img src="assets/images/ui/skip-game.png" width="52" height="32" alt="跳过游戏"></button>
+      <button type="button" class="battle-control" id="guide_hover_initial_mask" onclick="window.open('../../docs/game-guide.pdf')"
+        title="查看教程"><img src="assets/images/ui/guide.png" width="52" height="32" alt="查看教程"></button>
+      <button type="button" class="battle-control" id="back_to_map_mask" onclick="window.location.href = '../map/index.html'"
+        title="返回大地图（不保存本场战役获得的经验，但保留成就和隐藏线索）"><img src="assets/images/ui/back-to-map.png" width="32" height="32" alt="返回大地图"></button>
+      <button type="button" class="battle-control" id="check_mission_info_mask" title="回顾任务目标" aria-haspopup="dialog" aria-controls="task_book"><img src="assets/images/ui/check-mission-info.png" width="32" height="32" alt="回顾任务目标"></button>
     </div>
     <div id = 'mask'></div>
     <dialog id="task_book" aria-labelledby="mission_title">
@@ -134,13 +126,17 @@
       <button type="button" autofocus>重试保存</button>
     </dialog>
     <div id = "achievement_popup"></div>
-    <div id = "achievement_confirm_hover_mask"></div>
-    <div id = "achievement_confirm_mask"></div>
     <div id = "plot"></div>
-    <div id = "plot_mask"></div>
-    <div id = "plot_option"></div>
-    <div id = "plot_option_hover_masks"></div>
-    <div id = "plot_option_masks"></div>
+    <template id="battle-dialogue">
+      <button type="button" class="plot_container" title="继续对白" onclick="showNextText()">
+        <span id="name_content"></span>
+        <span id="plot_text_content"></span>
+      </button>
+      <div id="plot_option" hidden>
+        <button type="button" id="dialogue_option_1" class="dialogue_option" onclick="leave_dialogue()">这是在下该做的,我们继续战斗去了!</button>
+        <button type="button" id="dialogue_option_2" class="dialogue_option" onclick="continue_dialogue()">太上老君您好...我想问您一些关于人族炼丹配方的事...</button>
+      </div>
+    </template>
   </body>
   <script src="../shared/scripts/audio.js"></script>
   <script type="text/javascript" src="scripts/audio.js"></script>

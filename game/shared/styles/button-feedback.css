@@ -6,9 +6,7 @@
     transform: var(--button-pressed-transform, none);
 }
 
-:is([data-settings-open], [data-story-skip], #game-settings button, #player-name-dialog button):focus-visible,
-.index-button a:focus-visible,
-button.index-button:focus-visible {
+:is(button, a[href]):focus-visible {
     outline: 2px solid #f0cc84;
     outline-offset: 3px;
     box-shadow: 0 0 0 3px #654126;

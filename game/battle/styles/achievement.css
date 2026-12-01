@@ -8,25 +8,6 @@
   color: rgb(130, 43, 216);
 }
 
-#achievement_confirm_hover_mask
-{
-  height: 0px;
-  width: 1280px;
-  margin:0 auto;
-  position: relative;
-  color: rgb(123, 52, 146);
-}
-
-#achievement_confirm_mask
-{
-  height: 0px;
-  width: 1280px;
-  margin:0 auto;
-  position: relative;
-  color: rgb(123, 52, 146);
-  cursor: pointer;
-}
-
 #achievement_popup_board
 {
   position: absolute;
@@ -37,51 +18,16 @@
   height: 320px;
 }
 
-#achievement_confirm_button
-{
-  position: absolute;
-  left: 175px;
-  top: 190px;
-}
-
-#achievement_confirm_button
-{
-  position: absolute;
-  left: 175px;
-  top: 190px;
-}
-
-#achievement_confirm_button
-{
+#achievement_confirm_button_mask {
   position: absolute;
   left: 175px;
   top: 200px;
-}
-
-#achievement_confirm_button_hover_mask
-{
-  position: absolute;
-  left: 529px;
-  top: -392px;
-}
-
-#achievement_confirm_button_mask
-{
-  position: absolute;
-  left: 529px;
-  top: -392px;
-  cursor: pointer;
-}
-
-#achievement_confirm_button_text
-{
-  position: absolute;
-  left: 254.5px;
-  top: 214px;
-  font-family: "KaiTi", "楷体", "STKaiti", serif;
-  width: 64;
-  font-size: 28px;
-  color:rgb(96, 65, 51);
+  width: 226px;
+  height: 64px;
+  color: rgb(96, 65, 51);
+  font: 28px "KaiTi", "楷体", "STKaiti", serif;
+  background: url("../assets/images/ui/confirm.png") center / cover;
+  --hover-mask: url("../assets/images/mask/confirm-hover-mask.png");
 }
 
 .achievement_title_container

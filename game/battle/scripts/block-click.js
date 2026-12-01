@@ -21,7 +21,6 @@ function click_block(i,j)
       units_display_update();
       load_items();
       reset_mask();
-      document.getElementById("operation_hover_initial_mask").innerHTML = '';
       clear_operation_hover_mask();
       end_turn();
       return;
@@ -44,7 +43,6 @@ function move_selected_unit(x, y)
   selected_operation = "";
   units_display_update();
   load_items();
-  document.getElementById("operation_hover_initial_mask").innerHTML = '';
   clear_operation_hover_mask();
   unit.commander.initial_UI(current_act_unit);
   selected_box_update();
@@ -101,7 +99,6 @@ function whack(cx, cy, damage)
     units_display_update();
     load_items();
     reset_mask();
-    document.getElementById("operation_hover_initial_mask").innerHTML = '';
     clear_operation_hover_mask();
     end_turn();
     return;
@@ -148,7 +145,6 @@ function reinforce(targetId)
   units_display_update();
   load_items();
   reset_mask();
-  document.getElementById("operation_hover_initial_mask").innerHTML = '';
   clear_operation_hover_mask();
   end_turn();
 }

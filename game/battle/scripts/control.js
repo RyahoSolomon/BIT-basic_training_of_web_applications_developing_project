@@ -138,12 +138,18 @@ function summon_random_type(cx, cy)
   summon_unit(cx, cy, type, "nearby");
 }
 
-function reset_operations()
+function render_operation_buttons(buttons)
 {
-  //重设交互UI
-  operation_count = 0;
-  document.getElementById("operations").innerHTML = '';
-  document.getElementById('operation_buttons').innerHTML = '';
+  const controls = document.getElementById("operation_hover_initial_mask");
+  const previous = document.activeElement;
+  const restoreFocus = controls.contains(previous);
+  controls.replaceChildren(...buttons);
+  if (restoreFocus) {
+    // 等待下一回合时把焦点留在行动区；玩家已切到别处时不再抢回。
+    const enabled = buttons.filter(button => !button.disabled);
+    const target = enabled.find(button => button.dataset.skill === previous.dataset.skill) ?? enabled[0] ?? controls;
+    target.focus({preventScroll: true});
+  }
 }
 
 function load_mask()
@@ -165,25 +171,6 @@ function reset_mask()
 {
   //重置遮罩内容
   document.getElementById("mask").innerHTML = '';
-}
-
-function show_operations()
-{
-  for(let i = 0; i < operation_count; i++)
-  {
-    let temp = document.getElementById("operation_button_"+i);
-    temp.style.position = "absolute";
-    temp.style.left = 24 + 120 * i;
-    temp.style.top = -144 + 24;
-    temp = document.getElementById("operation_"+i);
-    temp.style.position = "absolute";
-    temp.style.left = 24 + 120 * i + 10;
-    temp.style.top = -144 + 34;
-    temp = document.getElementById("operation_hover_initial_mask_" + i);
-    temp.style.position = "absolute";
-    temp.style.left = 24 + 120 * i;
-    temp.style.top = -144 + 24;
-  }
 }
 
 function is_designated_unit_dead(name)

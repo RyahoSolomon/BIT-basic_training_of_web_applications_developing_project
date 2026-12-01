@@ -13,15 +13,11 @@ const playerName = '青_羽-7 A';
 const markupName = '<img src=x onerror=window.__nameExecuted=1>';
 
 async function smoke(browser) {
-  const { evaluate, pointerClick: click, open, page, cdp, until } = browser;
+  const { evaluate, pointerClick: click, pressKey, open, page, cdp, until } = browser;
   const downloads = await fs.mkdtemp(path.join(os.tmpdir(), 'bit-player-name-'));
   async function storage() { return evaluate('Object.fromEntries(Object.entries(localStorage))'); }
-  async function enter() {
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
-  }
   async function nameDialog() {
-    await click('a[href="../story/chapter-0/background.html"]');
+    await click('#start-game');
     await until('name dialog open', () => evaluate('document.getElementById("player-name-dialog").open'));
   }
   async function unchanged(before) {
@@ -59,11 +55,17 @@ async function smoke(browser) {
       'Loading the menu must not choose a name');
     assert.equal(await evaluate('GameProfile.getName()'), '', 'A fresh game must not supply a default character name');
     const emptyGame = await storage();
-    await nameDialog();
+    await pressKey('Tab');
+    assert.equal(await evaluate('document.activeElement.matches("#start-game:focus-visible")'), true);
+    await pressKey('Space');
+    assert.equal(await evaluate('document.querySelector("#player-name-dialog").open'), true);
+    assert.equal(await evaluate('document.activeElement.id'), 'player-name');
     assert.equal(await evaluate('document.getElementById("player-name").value'), '',
       'New-game name entry must start empty');
-    await replaceName(browser, '未确认');
-    await click('[data-name-close]');
+    await cdp.send('Input.insertText', { text: '未确认' });
+    await pressKey('Escape');
+    assert.equal(await evaluate('document.querySelector("#player-name-dialog").open'), false);
+    assert.equal(await evaluate('document.activeElement.id'), 'start-game');
     await unchanged(emptyGame);
 
     // Seed a real save before testing rejection: no rejected input may reset it.
@@ -83,14 +85,13 @@ async function smoke(browser) {
         'Input must retain invalid characters so the player can correct them');
       await checkCount(count);
       // Enter must reject invalid input even when the confirm button is disabled.
-      await enter();
+      await pressKey('Enter');
       assert.equal(await evaluate('document.getElementById("player-name-dialog").open'), true);
       assert.ok(await evaluate('document.getElementById("player-name-error").textContent.trim()'));
       await unchanged(existingGame);
     }
     await replaceName(browser, '取消之前');
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await click('[data-name-close]');
     assert.equal(await evaluate('document.getElementById("player-name-dialog").open'), false);
     await unchanged(existingGame);
     assert.equal(await evaluate('document.querySelectorAll("#player-name-dialog svg").length'), 0,
@@ -120,7 +121,7 @@ async function smoke(browser) {
     const rawName = ' ' + playerName + ' ';
     await cdp.send('Input.imeSetComposition', { text: rawName, selectionStart: rawName.length, selectionEnd: rawName.length });
     assert.equal(await evaluate('nameComposing'), true, 'The test did not enter native IME composition');
-    await enter();
+    await pressKey('Enter');
     assert.equal(await evaluate('document.getElementById("player-name-dialog").open'), true,
       'Enter confirmed the game while the Chinese IME was composing');
     await unchanged(beforeComposition);
@@ -128,7 +129,7 @@ async function smoke(browser) {
     await until('IME committed', () => evaluate('!nameComposing'));
     assert.equal(await evaluate('document.getElementById("player-name").value'), rawName);
     await checkCount(11);
-    await enter();
+    await pressKey('Enter');
     await page(opening);
     assert.equal(await evaluate('localStorage.username'), 'test', 'Display name must not replace the stable storage ID');
     assert.equal(await evaluate('localStorage.playerName'), playerName);

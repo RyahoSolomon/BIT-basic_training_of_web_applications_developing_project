@@ -39,8 +39,7 @@ function select_player_unit_at(x, y) {
 function clear_turn_controls() {
     selected_operation = '';
     reset_mask();
-    reset_operations();
-    document.getElementById('operation_hover_initial_mask').innerHTML = '';
+    render_operation_buttons([]);
     document.getElementById('selected_box').innerHTML = '';
     clear_operation_hover_mask();
 }
@@ -81,19 +80,10 @@ function initial_confirm() {
     if (flow.phase !== 'acting') return;
     flow.phase = 'confirmation';
     const turnId = flow.id;
-    operation_count = 1;
-    document.getElementById('operations').innerHTML =
-        '<img src="assets/images/ui/enemy-action-confirm.png" id="operation_0">';
-    document.getElementById('operation_buttons').innerHTML =
-        '<img src="assets/images/ui/button.png" id="operation_button_0">';
-    document.getElementById('operation_hover_initial_mask').innerHTML =
-        '<img src="assets/images/mask/transparent-operation-mask.png" id="operation_hover_initial_mask_0"' +
-        ' title="确认:\n此按钮用于电脑角色行动后,请确认电脑角色行动后再点击本按钮以继续.">';
-    const button = document.getElementById('operation_hover_initial_mask_0');
-    button.onmouseenter = function () { load_operation_hover_mask(0); };
-    button.onmouseleave = clear_operation_hover_mask;
-    button.onclick = function () { confirm(turnId); };
-    show_operations();
+    const button = create_operation_button(0, "enemy-action-confirm",
+        "确认电脑角色行动\n确认电脑角色行动后，点击此按钮以继续。",
+        () => confirm(turnId));
+    render_operation_buttons([button]);
 }
 
 function confirm(turnId) {

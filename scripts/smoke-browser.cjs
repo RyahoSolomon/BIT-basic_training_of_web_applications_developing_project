@@ -124,14 +124,23 @@ async function withBrowser(run, { userGesture = true } = {}) {
     async function click(selector) {
       await evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()');
     }
-    async function pointerClick(selector) {
+    async function pressKey(code) {
+      const key = code === 'Space' ? ' ' : code;
+      const windowsVirtualKeyCode = { Tab: 9, Enter: 13, Escape: 27, Space: 32 }[code];
+      assert.ok(windowsVirtualKeyCode, 'Unsupported key: ' + code);
+      const event = { key, code, windowsVirtualKeyCode };
+      const text = { Enter: '\r', Space: ' ' }[code];
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...event, text });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+    }
+    async function pointerClick(selector, { xFraction = 0.5, yFraction = 0.5 } = {}) {
       const point = await evaluate(`(() => {
         const element = document.querySelector(${JSON.stringify(selector)});
         if (!element) throw new Error("Missing clickable element");
         element.scrollIntoView({ block: "center" });
         const box = element.getBoundingClientRect();
-        const x = box.x + box.width / 2;
-        const y = box.y + box.height / 2;
+        const x = box.x + box.width * ${xFraction};
+        const y = box.y + box.height * ${yFraction};
         if (!box.width || !box.height || !element.contains(document.elementFromPoint(x, y))) {
           throw new Error("Element is hidden or covered: " + ${JSON.stringify(selector)});
         }
@@ -169,7 +178,7 @@ async function withBrowser(run, { userGesture = true } = {}) {
         session?.close();
       }
     }
-    await run({ evaluate, click, pointerClick, page, open, cdp, until, withTab });
+    await run({ evaluate, click, pointerClick, pressKey, page, open, cdp, until, withTab });
     assert.deepEqual(errors, [], 'Uncaught script errors: ' + errors.join('\n'));
   } finally {
     if (cdp) {

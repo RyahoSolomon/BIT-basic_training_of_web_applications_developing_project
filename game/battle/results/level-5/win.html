@@ -29,10 +29,11 @@
   <body ondragstart='return false' oncontextmenu='self.event.returnValue=false'>
     <div class="button-group" data-settings-host></div>
     <div class="container">
-      <img src = "../../assets/images/ui/game-over-box.png" id = "gameover_box">
-      <a class = "result_inform" style = "cursor: pointer;" onclick = "leave()">游戏胜利!</a>
-      <img src = "../../assets/images/ui/confirm.png" style = "cursor: pointer;" id = "confirm" onclick = "leave()">
-      <a class = "button_text">确定</a>
+      <img src="../../assets/images/ui/game-over-box.png" id="gameover_box" alt="">
+      <h1 class="result_inform" id="result-title"><label for="confirm">游戏胜利!</label></h1>
+      <button type="button" id="confirm" aria-labelledby="confirm-text" aria-describedby="result-title" onclick="leave()">
+        <span id="confirm-text">确定</span>
+      </button>
     </div>
   </body>
 </html>

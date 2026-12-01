@@ -4,7 +4,7 @@ const { withBrowser } = require('./smoke-browser.cjs');
 
 const battlePage = 'game/battle/index.html';
 
-async function smoke({ evaluate, pointerClick, open, until, cdp }) {
+async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
   async function click(selector) {
     await until('loaded control ' + selector, () => evaluate(`(() => {
       const element = document.querySelector(${JSON.stringify(selector)});
@@ -54,7 +54,7 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
     })()`);
   }
   async function skip() {
-    await click('#operation_hover_initial_mask img[onclick="selected_skip()"]');
+    await click('#operation_hover_initial_mask button[data-skill="skip"]');
   }
   async function gray(id, expected) {
     assert.equal(await evaluate(`getComputedStyle(document.getElementById('unit_${id}')).filter`),
@@ -130,7 +130,7 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   await evaluate('battleRoster.all.get(0).health = 20; battleRoster.all.get(2).cooldown[1] = 1; battleRoster.all.get(2).y = 6; units_display_update()');
   const [baseAttack, baseSpeed] = await evaluate('[battleRoster.all.get(0).attack, battleRoster.all.get(0).speed]');
   await portrait(2);
-  await click('#operation_hover_initial_mask img[onclick="selected_buff()"]');
+  await click('#operation_hover_initial_mask button[data-skill="buff"]');
   assert.equal(await evaluate('document.querySelector(\'#mask img[id="3_2"]\')'), null, 'An ally six cells away is out of range');
   await click('#mask img[id="4_2"]');
   assert.deepEqual(await evaluate('[current_act_unit, battleRoster.all.get(0).health, battleRoster.all.get(0).reinforce, has_unit_acted(battleRoster.all.get(2)), has_unit_acted(battleRoster.all.get(0))]'),
@@ -152,7 +152,7 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   const protection = () => evaluate('[battleRoster.all.get(0).reinforce, battleRoster.all.get(0).attack, battleRoster.all.get(0).speed]');
   assert.deepEqual(await protection(), [2, baseAttack + 1, baseSpeed + 1]);
   await portrait(2);
-  await click('#operation_hover_initial_mask img[onclick="selected_buff()"]');
+  await click('#operation_hover_initial_mask button[data-skill="buff"]');
   await click('#mask img[id="4_2"]');
   assert.deepEqual(await protection(), [3, baseAttack + 1, baseSpeed + 1]);
   for (let remaining = 2; remaining >= 0; remaining--) {
@@ -165,7 +165,7 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   console.log('PASS  recasting protection refreshes three rounds and its single stat bonus expires exactly once');
 
   await active(0);
-  const shield = '#operation_hover_initial_mask img[onclick="selected_defend()"]';
+  const shield = '#operation_hover_initial_mask button[data-skill="defend"]';
   const shieldStats = () => evaluate('[battleRoster.all.get(0).attack, battleRoster.all.get(0).speed, battleRoster.all.get(0).max_armor, battleRoster.all.get(0).armor]');
   await evaluate('battleRoster.all.get(0).level = 5');
   await click(shield);
@@ -181,7 +181,8 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   await click(shield);
   assert.deepEqual(await shieldStats(), [baseAttack, baseSpeed, 0, 0]);
   await active(0);
-  await click(shield);
+  assert.equal(await evaluate('document.activeElement.dataset.skill'), 'defend', 'Lowering the shield retains focus on the redrawn control');
+  await pressKey('Enter');
   assert.deepEqual(await shieldStats(), [baseAttack - 1, baseSpeed - 1, 6, 6]);
 
   await startBattle(3);
@@ -198,6 +199,23 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   await active(4);
   assert.equal(await evaluate('can_select_player_unit(0)'), false);
   console.log('PASS  fourth-map NPCs keep their opening actions and confirmations before player selection');
+
+  await evaluate('loadPlots()');
+  assert.equal(await evaluate('document.activeElement.id'), 'dialogue_option_1');
+  await evaluate('document.querySelector("#skip_game_hover_initial_mask").focus()');
+  assert.equal(await evaluate('document.activeElement.id'), 'dialogue_option_1', 'Covered battle buttons cannot take focus');
+  await pointerClick('#dialogue_option_1', { xFraction: 0.99 });
+  assert.ok(await evaluate('!document.querySelector("#plot > *") && !current_info.hidden_clue_poison'));
+  await evaluate('loadPlots()');
+  await pressKey('Tab');
+  assert.equal(await evaluate('document.querySelector(":focus-visible")?.id'), 'dialogue_option_2');
+  await pressKey('Enter');
+  assert.ok(await evaluate('current_info.hidden_clue_poison && document.activeElement.matches("#plot .plot_container")'));
+  assert.equal(await evaluate('currentTextIndex'), 1);
+  await pointerClick('#plot_text_content');
+  await pressKey('Space');
+  assert.equal(await evaluate('currentTextIndex'), 3);
+  console.log('PASS  battle dialogue choices respond to edge clicks and keyboard input, then focus the dialogue');
 
   await startBattle(1, true);
   await click('#check_mission_info_mask');
@@ -219,9 +237,14 @@ async function smoke({ evaluate, pointerClick, open, until, cdp }) {
   await portrait(1);
   assert.equal(await evaluate('current_act_unit'), 0);
   await evaluate('leave_dialogue(); achievement_popup(6)');
+  assert.equal(await evaluate('document.activeElement.id'), 'achievement_confirm_button_mask');
   await portrait(1);
   assert.equal(await evaluate('current_act_unit'), 0);
-  await click('#achievement_confirm_button_mask');
+  await evaluate('document.getElementById("check_mission_info_mask").focus()');
+  await pressKey('Tab');
+  assert.equal(await evaluate('document.querySelector(":focus-visible")?.id'), 'achievement_confirm_button_mask');
+  await pressKey('Space');
+  assert.ok(await evaluate('!document.querySelector("#achievement_popup > *")'));
   await click('[data-settings-open]');
   assert.equal(await evaluate('select_player_unit(1)'), false);
   await click('[data-settings-close]');

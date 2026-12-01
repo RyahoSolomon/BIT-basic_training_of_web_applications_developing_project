@@ -4,7 +4,6 @@ const advanced = require('./fixtures/progress.json');
 const { withBrowser } = require('./smoke-browser.cjs');
 const menuPage = 'game/pages/menu.html';
 const mapPage = 'game/map/index.html';
-const newGameLink = 'a[onclick="return construct()"]';
 const continueButton = '#continue-game';
 
 async function smoke({ evaluate, pointerClick: click, page, open, until }) {
@@ -16,7 +15,7 @@ async function smoke({ evaluate, pointerClick: click, page, open, until }) {
     return evaluate('GameProgress.importSave(' + JSON.stringify(JSON.stringify(save)) + ')');
   }
   async function start(name) {
-    await click(newGameLink);
+    await click('#start-game');
     await until('name dialog', () => evaluate('document.getElementById("player-name-dialog").open'));
     await evaluate(`(() => {
       const input = document.getElementById('player-name');
@@ -45,7 +44,7 @@ async function smoke({ evaluate, pointerClick: click, page, open, until }) {
   assert.deepEqual(await readStorage(), initialStorage, 'Continue before starting must not create a run');
   assert.equal(await evaluate('(() => {try {GameProgress.exportSave();} catch (error) {return error.code;}})()'), 'NO_PROGRESS');
 
-  await click(newGameLink);
+  await click('#start-game');
   await until('name dialog', () => evaluate('document.getElementById("player-name-dialog").open'));
   assert.deepEqual(await readStorage(), initialStorage, 'Opening the name dialog must not create or replace progress');
   await click('[data-name-close]');
@@ -169,7 +168,7 @@ async function smoke({ evaluate, pointerClick: click, page, open, until }) {
   await open(menuPage);
   const beforeCancel = await readStorage();
   assert.equal(JSON.parse(beforeCancel.testachievement).ach3, 1);
-  await click(newGameLink);
+  await click('#start-game');
   await until('name dialog', () => evaluate('document.getElementById("player-name-dialog").open'));
   await click('[data-name-close]');
   assert.deepEqual(await readStorage(), beforeCancel, 'Cancelling a new name preserves the current run');

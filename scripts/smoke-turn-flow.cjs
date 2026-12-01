@@ -4,7 +4,7 @@ const { withBrowser } = require('./smoke-browser.cjs');
 
 const battlePage = 'game/battle/index.html';
 
-async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
+async function smoke({ evaluate, pointerClick, pressKey, page, open, until, cdp }) {
   async function click(selector) {
     await until('loaded control ' + selector, () => evaluate(`(() => {
       const element = document.querySelector(${JSON.stringify(selector)});
@@ -189,7 +189,8 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   assert.deepEqual(await state(), firstAI);
   await afterDelay();
   assert.deepEqual(await state(), firstAI, 'AI must remain at its confirmation until the player clicks');
-  await click('#operation_hover_initial_mask_0');
+  await evaluate('firstAIButton.focus()');
+  await pressKey('Space');
   await evaluate('firstAIButton.click(); firstAICallback(); end_turn(); computer_operate();');
   await until('second AI awaiting its own confirmation', () => evaluate('current_act_unit === 1 && battle_turn_flow.phase === "confirmation"'));
   const secondAI = await state();
@@ -200,8 +201,10 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   `);
   await afterDelay();
   assert.deepEqual(await state(), secondAI, 'The first AI button cannot consume the next AI confirmation');
-  await click('#operation_hover_initial_mask_0');
+  assert.ok(await evaluate('document.activeElement === secondAIButton'), 'Focus follows the next AI confirmation');
+  await pressKey('Enter');
   await until('player after both AI confirmations', () => evaluate('current_act_unit === 2 && battle_turn_flow.phase === "player"'));
+  assert.equal(await evaluate('document.activeElement.dataset.skill'), 'move', 'The next player can act from the keyboard');
   const playerTurn = await state();
   await evaluate('firstAIButton.click(); firstAICallback(); secondAIButton.click();');
   assert.deepEqual(await state(), playerTurn);

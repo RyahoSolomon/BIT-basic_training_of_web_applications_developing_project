@@ -19,7 +19,7 @@ function htmlPages(directory) {
   });
 }
 
-async function smoke({ evaluate, click, pointerClick, page, open, cdp, until }) {
+async function smoke({ pressKey, evaluate, click, pointerClick, page, open, cdp, until }) {
   // Capture browser resource errors before a page's first script or stylesheet loads.
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.__localResourceErrors = [];
@@ -206,6 +206,23 @@ async function smoke({ evaluate, click, pointerClick, page, open, cdp, until }) 
   ];
   const loseTargets = [mapPage, mapPage, mapPage, mapPage,
     'game/story/chapter-5/bad-ending.html', 'game/story/chapter-6/bad-ending.html'];
+
+  async function confirmResult(level, outcome) {
+    await evaluate('document.querySelector("[data-settings-open]").focus()');
+    await pressKey('Tab');
+    assert.ok(await evaluate(`document.activeElement.matches('button#confirm:focus-visible')
+      && getComputedStyle(document.activeElement).outlineStyle !== 'none'`), 'Tab should visibly focus the result button');
+
+    if (outcome === 'win') {
+      if (level % 2 === 0) await pressKey('Enter');
+      else await pressKey('Space');
+    } else if (level % 3 === 2) {
+      await pointerClick('#confirm', { xFraction: 0.99 });
+    } else {
+      await pointerClick(level % 3 === 0 ? '.result_inform label' : '#confirm-text');
+    }
+  }
+
   for (let level = 0; level < 6; level++) {
     for (const outcome of ['win', 'lose']) {
       await reset();
@@ -222,7 +239,7 @@ async function smoke({ evaluate, click, pointerClick, page, open, cdp, until }) 
       const result = 'game/battle/results/level-' + (level === 5 ? 'extra' : level + 1) + '/' + outcome + '.html';
       await page(result);
       await resources(result);
-      await click('#confirm');
+      await confirmResult(level, outcome);
       const destination = (outcome === 'win' ? winTargets : loseTargets)[level];
       await page(destination);
       await resources(destination);

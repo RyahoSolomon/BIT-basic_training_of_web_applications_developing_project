@@ -23,31 +23,31 @@ function show_next_achievement_popup()
   const title = get_achievement_title(entry.id);
   const content = get_achievement_content(entry.id);
   document.getElementById("achievement_popup").innerHTML =
-    '<div id="achievement_popup_board">' +
-      '<div class="achievement_display_container"><a class="achievement_display">成就解锁</a></div>' +
-      '<div class="achievement_title_container"><a class="achievement_title">' + title + '</a></div>' +
-      '<div class="achievement_content_container"><a class="achievement_content">' + content + '</a></div>' +
-      '<img src="assets/images/ui/confirm.png" id="achievement_confirm_button">' +
-      '<a id="achievement_confirm_button_text">确认</a>' +
+    '<div id="achievement_popup_board" role="dialog" aria-labelledby="battle-achievement-title" aria-describedby="battle-achievement-content">' +
+      '<div class="achievement_display_container"><span class="achievement_display">成就解锁</span></div>' +
+      '<div class="achievement_title_container"><span id="battle-achievement-title" class="achievement_title">' + title + '</span></div>' +
+      '<div class="achievement_content_container"><span id="battle-achievement-content" class="achievement_content">' + content + '</span></div>' +
+      '<button type="button" class="battle-control" id="achievement_confirm_button_mask">确认</button>' +
     '</div>';
-  document.getElementById("achievement_confirm_mask").innerHTML =
-    '<img id="achievement_confirm_button_mask" src="assets/images/mask/confirm-mask.png">';
   const button = document.getElementById("achievement_confirm_button_mask");
-  button.onmouseenter = load_achievement_hover_mask;
-  button.onmouseleave = clear_achievement_hover_mask;
   let confirmed = false;
   button.onclick = function () {
     // 即使旧按钮或旧回调再次触发，也只能消费它自己的这一次确认。
     if(confirmed) return;
     confirmed = true;
-    clear_achievement_icons();
+    const hadFocus = document.activeElement === button;
+    document.getElementById("achievement_popup").replaceChildren();
     achievement_popup_queue.shift();
     if(achievement_popup_queue.length > 0) show_next_achievement_popup();
     if(typeof entry.onConfirm === 'function') entry.onConfirm();
     while(achievement_popup_queue.length === 0 && achievement_popup_waiters.length > 0) {
       achievement_popup_waiters.shift()();
     }
+    if (hadFocus && document.activeElement === document.body) {
+      document.querySelector("#operation_hover_initial_mask button:enabled")?.focus();
+    }
   };
+  button.focus();
 }
 
 function initial_achievements()

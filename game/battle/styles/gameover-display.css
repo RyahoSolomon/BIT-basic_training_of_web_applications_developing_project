@@ -23,18 +23,24 @@ body
 
 #confirm
 {
-  top: 225px;
-  height: 74px;
-  width: 226px;
   position: absolute;
   left: 212px;
   top: 225px;
+  height: 74px;
+  width: 226px;
+  padding: 0;
+  border: 0;
+  background: transparent url("../assets/images/ui/confirm.png") center / 100% 100% no-repeat;
+  font: 40px "黑体", sans-serif;
+  color: rgb(102, 63, 49);
   cursor: pointer;
 }
 
 .result_inform
 {
+  margin: 0;
   font-size: 64px;
+  font-weight: normal;
   font-family: "隶书";
   position: absolute;
   color: rgb(102, 63, 49);
@@ -42,15 +48,7 @@ body
   left: 180px;
 }
 
-.button_text
+.result_inform label
 {
-  font-size: 40px;
-  font-family: "黑体";
-  position: absolute;
-  color: rgb(102, 63, 49);
-  top: 240px;
-  left: 285px;
-  pointer-events: none;
-  -webkit-user-select: none;
-  user-select: none;
+  cursor: pointer;
 }

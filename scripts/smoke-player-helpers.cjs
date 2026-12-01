@@ -18,7 +18,7 @@ async function replaceName(browser, name) {
 async function startGame(browser, name = 'test') {
   const { evaluate, page, until } = browser;
   const click = browser.pointerClick || browser.click;
-  await click('a[href="../story/chapter-0/background.html"]');
+  await click('#start-game');
   await until('player name dialog', () => evaluate('document.getElementById("player-name-dialog").open'));
   await replaceName(browser, name);
   await click('[data-name-confirm]');

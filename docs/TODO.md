@@ -1,6 +1,6 @@
 # 生活质量改进清单
 
-更新日期：2026-11-23。
+更新日期：2026-12-01。
 
 编号 01–36 来自体验检查，37–43 为代码审查发现的实现问题，44–46 为架构建议。完成并验证后再勾选。
 
@@ -228,11 +228,11 @@
 
   相关位置：[本地行楷样式](../game/shared/styles/xingkai.css)、[战斗页](../game/battle/index.html)、[第五关剧情页](../game/story/chapter-5/plota.html)、[第六关真结局页](../game/story/chapter-6/true-ending.html)。
 
-- [ ] **36 · 统一按钮点击区域与键盘焦点**
+- [x] **36 · 统一按钮点击区域与键盘焦点**
 
-  让文字、图标和边框共用完整点击区域，补齐键盘焦点和激活行为，减少此前“点文字没反应”这一类问题。
+  主菜单「开始」、战斗工具栏、技能、战斗对白、成就确认和全部 12 个胜负结果页均使用原生按钮。文字、图标和边框都可点击，Tab 显示焦点，Enter 和空格可激活。技能重绘和回合交接会保留行动区焦点，Tab 会跳过不可用的技能和对白遮住的按钮。
 
-  相关位置：[战斗按钮](../game/battle/index.html)、[结果页](../game/battle/results/)、[共用按钮反馈](../game/shared/styles/button-feedback.css)。
+  相关位置：[战斗按钮](../game/battle/index.html)、[结果页](../game/battle/results/)、[共用焦点样式](../game/shared/styles/button-feedback.css)。浏览器回归覆盖[战斗操作](../scripts/smoke-unit-selection.cjs)、[回合交接](../scripts/smoke-turn-flow.cjs)和[六关胜负跳转](../scripts/smoke-navigation.cjs)。
 
 ## 代码审查发现的实现问题
 

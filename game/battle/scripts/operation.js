@@ -83,7 +83,6 @@ function selected_defend()
     units_display_update();
     load_items();
     document.getElementById("selected_box").innerHTML = '';
-    document.getElementById("operation_hover_initial_mask").innerHTML = '';
     clear_operation_hover_mask();
     end_turn();
   }
@@ -241,7 +240,6 @@ function selected_skip()
 {
   if(!can_player_act()) return;
   document.getElementById("selected_box").innerHTML = '';
-  document.getElementById("operation_hover_initial_mask").innerHTML = '';
   clear_operation_hover_mask();
   end_turn();
 }
