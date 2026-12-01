@@ -18,10 +18,17 @@
   color: yellow;
 }
 
-#move_attack_preview img
+#move_attack_preview img,
+#enemy_range_preview img
 {
   position: absolute;
   pointer-events: none;
+}
+
+#enemy_range_preview ~ img,
+#hover_mask:has(> #enemy_range_preview) ~ #mask
+{
+  opacity: 0;
 }
 
 #hover_mask

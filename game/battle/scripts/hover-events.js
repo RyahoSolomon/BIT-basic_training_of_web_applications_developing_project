@@ -5,6 +5,35 @@ function load_hover_mask(i, j)
   document.getElementById("block_hover_mask").style.position = "absolute";
   document.getElementById("block_hover_mask").style.left = j * 64;
   document.getElementById("block_hover_mask").style.top = i * 64 - 720;
+  show_enemy_range_preview(i, j);
+}
+
+function show_enemy_range_preview(x, y)
+{
+  const enemy = Array.from(battleRoster.field).find(unit => unit.side === 1 && unit.x === x && unit.y === y);
+  if(!enemy) return;
+
+  const destinations = MovementRules.findReachableCells(read_field_state(), enemy.uuid);
+  const masks = map.map(row => Array(row.length).fill(null));
+  for(const origin of [enemy, ...destinations])
+  {
+    for(const cell of basic_attack_cells(enemy, origin.x, origin.y))
+      masks[cell.x][cell.y] = 'can-attack';
+  }
+  for(const cell of destinations) masks[cell.x][cell.y] = 'can-move-on';
+
+  let html = '';
+  for(const [row, columns] of masks.entries())
+  {
+    for(const [col, mask] of columns.entries())
+    {
+      if(!mask) continue;
+      html += `<img src="assets/images/mask/${mask}.png" alt=""
+        style="left:${col * 64}px; top:${row * 64 - 720}px">`;
+    }
+  }
+  document.getElementById('hover_mask').insertAdjacentHTML('afterbegin',
+    `<div id="enemy_range_preview" data-x="${x}" data-y="${y}" aria-hidden="true">${html}</div>`);
 }
 
 function delete_hover_mask(i, j)
@@ -58,6 +87,7 @@ function load_magic_storm_hover_mask(cx, cy)
     }
   }
   document.getElementById("hover_mask").innerHTML = hover_mask_innerhtml;
+  show_enemy_range_preview(cx, cy);
   let magic_storm_masks = document.getElementsByClassName("magic_storm_mask");
   for(let cur = 0; cur < magic_storm_masks.length; cur++)
   {
@@ -86,6 +116,7 @@ function load_poison_hover_mask(cx, cy)
     }
   }
   document.getElementById("hover_mask").innerHTML = hover_mask_innerhtml;
+  show_enemy_range_preview(cx, cy);
   let magic_storm_masks = document.getElementsByClassName("poison_range_mask");
   for(let cur = 0; cur < magic_storm_masks.length; cur++)
   {

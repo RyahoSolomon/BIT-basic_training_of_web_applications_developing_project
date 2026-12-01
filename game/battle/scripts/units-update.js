@@ -112,6 +112,7 @@ function update_unit_hover_cell(x, y, occupants)
   {
     const unit = battleRoster.all.get(id);
     text += get_unit_hover_info(unit);
+    if(unit.side === 1) text += '\n黄色为可移动落点，红色为移动范围外可普攻的格子';
     if(unit.commander_type === 'player')
     {
       const canSelect = can_select_player_unit(id);
@@ -157,6 +158,12 @@ function units_display_update()
     {
       update_unit_hover_cell(x, y, occupants[x][y]);
     }
+  }
+  const preview = document.getElementById('enemy_range_preview');
+  if(preview)
+  {
+    preview.remove();
+    show_enemy_range_preview(Number(preview.dataset.x), Number(preview.dataset.y));
   }
 }
 

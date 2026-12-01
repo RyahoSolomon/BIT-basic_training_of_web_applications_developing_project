@@ -125,6 +125,10 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   assert.deepEqual(corridor.stale, [4, 1, false]);
 
   async function hoverCell(x, y) {
+    await until('loaded board mask', () => evaluate(`(() => {
+      const action = document.getElementById("${x}_${y}");
+      return !action || (action.complete && action.naturalWidth > 0);
+    })()`));
     const point = await evaluate(`(() => {
       const cell = document.getElementById("hover_initial_mask_${x}_${y}");
       cell.scrollIntoView({block: "center"});
@@ -154,6 +158,29 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   assert.deepEqual(await evaluate('[battleRoster.all.get(0).x, battleRoster.all.get(0).y, have_moved]'), [4, 1, false]);
   await hoverCell(4, 5);
   assert.deepEqual(await preview(), [], 'Hovering an occupied destination clears the range');
+  const enemyRange = () => evaluate(`Array.from(document.querySelectorAll('#enemy_range_preview img'),
+    img => [(parseInt(img.style.top) + 720) / 64, parseInt(img.style.left) / 64, img.src.split('/').pop()])`);
+  // Corridor ends at column 6; the living ally at column 2 blocks the enemy.
+  const expectedEnemyRange = [];
+  for (let x = 0; x < rows; x++) {
+    for (let y = 0; y < cols; y++) {
+      const move = x === 4 && [3, 4, 6].includes(y);
+      const attack = [3, 4, 5, 6].some(originY => Math.abs(x - 4) + Math.abs(y - originY) === 2);
+      if (move || attack) expectedEnemyRange.push([x, y, move ? 'can-move-on.png' : 'can-attack.png']);
+    }
+  }
+  assert.deepEqual(await enemyRange(), expectedEnemyRange, 'Each threatened cell shows one mask, with movement taking priority');
+  assert.equal(await evaluate('getComputedStyle(document.getElementById("mask")).opacity'), '0');
+  assert.deepEqual(await evaluate('[current_act_unit, selected_operation, have_moved, battleRoster.all.get(2).x, battleRoster.all.get(2).y]'),
+    [0, 'move', false, 4, 5]);
+  await hoverCell(4, 3);
+  assert.deepEqual(await enemyRange(), [], 'Leaving the portrait clears the enemy range');
+  assert.equal(await evaluate('getComputedStyle(document.getElementById("mask")).opacity'), '1');
+  assert.deepEqual(await preview(), ranged, 'The player movement preview resumes immediately');
+  await hoverCell(4, 5);
+  await evaluate('battleRoster.recordDeath(battleRoster.all.get(2)); units_display_update()');
+  assert.deepEqual(await enemyRange(), [], 'A defeated enemy clears its preview under a stationary pointer');
+  await evaluate('battleRoster.all.get(2).is_alive = true; battleRoster.field.add(battleRoster.all.get(2)); units_display_update()');
   await evaluate(`[battleRoster.all.get(0).min_range, battleRoster.all.get(0).max_range] = ${JSON.stringify(meleeRange)}`);
   await hoverCell(4, 3);
   await hoverCell(4, 4);
@@ -172,6 +199,8 @@ async function smoke({ evaluate, pointerClick, page, open, until, cdp }) {
   assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('#mask .mask_img'),
     img => [...img.id.split('_').map(Number), img.src.split('/').pop()])`), melee,
     'Actual attack targets match the last hovered destination');
+  await hoverCell(4, 5);
+  assert.ok((await enemyRange()).length > 0, 'Enemy inspection also works through a clickable attack mask');
   await click('#mask img[id="4_5"]');
   assert.equal(await evaluate('battleRoster.all.get(2).health'), 7, 'The player can still attack after moving');
   await until('next living player after attack', () => evaluate('current_act_unit === 1'));
