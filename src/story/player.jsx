@@ -36,22 +36,41 @@ function StoryPlayer({ scene, complete }) {
   useEffect(() => {
     const controller = new window.StoryBackgroundTransition();
     backgrounds.current = controller;
-    let disposed = false;
     const introduction = document.querySelector(scene.intro?.selector || '#text1');
     const first = scene.lines[0] || {};
     const firstImage = first.background || scene.intro?.background || controller.currentImage();
     controller.preload(firstImage).catch(() => {});
-    const timer = setTimeout(async () => {
-      if (disposed || leaving.current) return;
+    let generation = 0;
+    let firstFrameCommitted = false;
+    async function showFirstFrame() {
+      if (leaving.current) return;
+      const token = generation;
       await controller.show(firstImage, {
         transition: first.transition || scene.intro?.transition,
-        onCommit: () => { if (introduction) introduction.hidden = true; },
+        onCommit: () => {
+          firstFrameCommitted = true;
+          if (introduction) introduction.hidden = true;
+        },
       });
-      if (!disposed && !leaving.current) setReady(true);
-    }, introduction ? 2000 : 0);
-    return () => {
-      disposed = true;
+      if (token === generation && !leaving.current && firstFrameCommitted) setReady(true);
+    }
+    const timer = setTimeout(showFirstFrame, introduction ? 2000 : 0);
+    function suspend() {
+      generation++;
       clearTimeout(timer);
+    }
+    function restore(event) {
+      if (!event.persisted) return;
+      leaving.current = false;
+      if (firstFrameCommitted) setReady(true);
+      else void showFirstFrame();
+    }
+    window.addEventListener('pagehide', suspend);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      window.removeEventListener('pagehide', suspend);
+      window.removeEventListener('pageshow', restore);
+      suspend();
       controller.destroy();
     };
   }, [scene]);
@@ -85,9 +104,10 @@ function StoryPlayer({ scene, complete }) {
       } finally {
         advancing.current = false;
       }
-    } else {
+    } else if (scene.inlineChoice) {
       setFinished(true);
-      if (!scene.inlineChoice) leave(scene.onComplete ? complete : scene.next);
+    } else {
+      leave(scene.onComplete ? complete : scene.next);
     }
   }
 

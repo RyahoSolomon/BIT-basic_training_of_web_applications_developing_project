@@ -64,6 +64,10 @@ export default function GraphPlayer({ scene }) {
     for (const source of sources) backgrounds.current?.preload(source).catch(() => {});
   }
 
+  function scheduleIntro(node) {
+    introTimer.current = setTimeout(() => { void present(node.next); }, node.duration ?? 2000);
+  }
+
   async function present(id, index = 0) {
     if (leaving.current) return;
     cancel();
@@ -95,11 +99,7 @@ export default function GraphPlayer({ scene }) {
     }
     if (!current()) return;
     busy.current = false;
-    if (node.type === 'intro') {
-      introTimer.current = setTimeout(() => {
-        if (current()) void present(node.next);
-      }, node.duration ?? 2000);
-    }
+    if (node.type === 'intro') scheduleIntro(node);
   }
 
   useEffect(() => {
@@ -107,6 +107,21 @@ export default function GraphPlayer({ scene }) {
     backgrounds.current = controller;
     const refreshName = () => setPlayer(window.GameProfile.getName());
     window.addEventListener('game:player-name-changed', refreshName);
+    function restore(event) {
+      if (!event.persisted) return;
+      leaving.current = false;
+      const active = position.current;
+      if (!active) {
+        void present(scene.start);
+        return;
+      }
+      // Keep the committed cursor, history and choices. Only resume input or the intro timer.
+      busy.current = pendingAwards.current.length > 0;
+      const node = scene.nodes[active.id];
+      if (node.type === 'intro') scheduleIntro(node);
+    }
+    window.addEventListener('pagehide', cancel);
+    window.addEventListener('pageshow', restore);
     // Leave React's mount phase before committing the initial story frame.
     let disposed = false;
     queueMicrotask(() => { if (!disposed) void present(scene.start); });
@@ -114,6 +129,8 @@ export default function GraphPlayer({ scene }) {
       disposed = true;
       cancel();
       controller.destroy();
+      window.removeEventListener('pagehide', cancel);
+      window.removeEventListener('pageshow', restore);
       window.removeEventListener('game:player-name-changed', refreshName);
     };
   }, [scene]);

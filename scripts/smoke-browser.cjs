@@ -63,7 +63,8 @@ async function connect(url, onEvent) {
   return { send, close: () => ws.close() };
 }
 
-async function withBrowser(run, { userGesture = true } = {}) {
+async function withBrowser(run, { userGesture = true, origin } = {}) {
+  const urlFor = file => origin ? new URL(file, origin).href : pathToFileURL(path.join(root, file)).href;
   const browser = findBrowser();
   const profile = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'bit-game-smoke-'));
   let chrome, cdp, launchError, stopped;
@@ -110,7 +111,7 @@ async function withBrowser(run, { userGesture = true } = {}) {
       return result.result.value;
     }
     async function page(file, session = cdp) {
-      const href = pathToFileURL(path.join(root, file)).href;
+      const href = urlFor(file);
       await until(file, async () => {
         assert.deepEqual(errors, [], 'Uncaught script errors: ' + errors.join('\n'));
         try {
@@ -150,7 +151,7 @@ async function withBrowser(run, { userGesture = true } = {}) {
       await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...point });
     }
     async function open(file) {
-      const navigation = await cdp.send('Page.navigate', {url: pathToFileURL(path.join(root, file)).href});
+      const navigation = await cdp.send('Page.navigate', {url: urlFor(file)});
       if (navigation.errorText) throw new Error('Navigation failed for ' + file + ': ' + navigation.errorText);
       if (navigation.isDownload) throw new Error('Expected a document but navigation downloaded ' + file);
       assert.ok(navigation.loaderId, 'Expected a new document navigation for ' + file);
@@ -170,7 +171,7 @@ async function withBrowser(run, { userGesture = true } = {}) {
         session = await connect(sessionURL, event => onBrowserEvent(session, event));
         await session.send('Runtime.enable');
         await session.send('Page.enable');
-        await session.send('Page.navigate', {url: pathToFileURL(path.join(root, file)).href});
+        await session.send('Page.navigate', {url: urlFor(file)});
         await page(file, session);
         await runInTab({evaluate: expression => evaluate(expression, session), page: path => page(path, session)});
       } finally {
