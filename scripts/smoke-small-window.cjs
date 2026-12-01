@@ -39,6 +39,28 @@ async function smoke({ open, page, evaluate, pressKey, pointerClick, cdp, until 
   assert.deepEqual(await evaluate('[battleRoster.all.get(current_act_unit).x, battleRoster.all.get(current_act_unit).y]'),
     destination.id.split('_').map(Number));
 
+  // Fractional tile sizes used to leave single-pixel gaps even when click targets aligned.
+  await resize(902, 762);
+  await until('fractionally scaled board', () => evaluate("Math.abs(document.getElementById('board').getBoundingClientRect().width - 902) < 1"));
+  await evaluate("document.getElementById('board').style.backgroundColor = '#ff00ff'");
+  const { data } = await cdp.send('Page.captureScreenshot', {format: 'png', clip: {x: 2, y: 2, width: 898, height: 400, scale: 1}});
+  const screenshot = await cdp.send('Runtime.evaluate', {awaitPromise: true, returnByValue: true, expression: `(async () => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,${data}';
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] === 255 && pixels[i + 1] === 0 && pixels[i + 2] === 255) return false;
+    }
+    return true;
+  })()`});
+  assert.equal(screenshot.result.value, true, 'The terrain must cover the board background at every tile boundary');
+
   await resize(800, 600);
   await open('game/pages/achievements.html');
   assert.equal(await hasHorizontalOverflow(), false);
