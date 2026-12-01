@@ -124,7 +124,7 @@
   box-shadow: inset 0 0 0 4px #ffd65a;
 }
 
-#battle-toolbar button {
+#battle-toolbar > button {
   position: absolute;
   top: -84px;
   --hover-mask: url("../assets/images/mask/other-button-hover-mask.png");
@@ -146,6 +146,15 @@
 
 #check_mission_info_mask {
   left: 1183px;
+}
+
+#battle-toolbar [data-settings-host] {
+  position: absolute;
+  inset: -47px auto auto 1226px;
+}
+
+#battle-toolbar [data-settings-open] {
+  width: 32px;
 }
 
 #announcement_board

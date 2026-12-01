@@ -38,11 +38,11 @@
 
   相关位置：[战斗页面](../game/battle/index.html)、[成就页](../game/pages/achievements.html)、[剧情选项共用样式](../game/story/styles/player.css)、[小窗口交互测试](../scripts/smoke-small-window.cjs)。
 
-- [ ] **06 · 避免设置按钮遮住棋盘格子**
+- [x] **06 · 避免设置按钮遮住棋盘格子**
 
-  在 1366×650 的可视区域实测，右上角格子的中心会点到设置按钮。给战斗设置入口预留位置，与棋盘缩放一起处理，确保边缘格子也能完整查看和点击。
+  战斗设置入口位于棋盘下方、回顾任务目标按钮右侧，随工具栏等比缩放。已在 1366×650、1280×720、1024×650 和 600×500 验证右上角格子的中心和边缘可点击，设置面板可正常打开和关闭。
 
-  相关位置：[设置按钮位置](../game/shared/styles/settings.css)、[战斗页面](../game/battle/index.html)。
+  相关位置：[战斗工具栏样式](../game/battle/styles/ui.css)、[战斗页面](../game/battle/index.html)、[小窗口交互测试](../scripts/smoke-small-window.cjs)。
 
 - [ ] **07 · 修复首次真结局页刷新后重复解锁成就**
 

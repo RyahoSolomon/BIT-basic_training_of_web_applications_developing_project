@@ -39,7 +39,7 @@ async function smoke(browser) {
   assert.ok(await evaluate('!document.querySelector("#task_book").open && document.querySelector("#unit_0")'));
 
   // Follow the Tab order through the first player's action bar and toolbar.
-  await evaluate('document.querySelector("[data-settings-open]").focus()');
+  await evaluate('document.getElementById("operation_hover_initial_mask").focus()');
   const buttons = await evaluate('Array.from(document.querySelectorAll(".battle-control:enabled"), button => button.id)');
   assert.ok(buttons.includes('operation_hover_initial_mask_0') && buttons.includes('check_mission_info_mask'));
   for (const id of buttons) {
@@ -51,6 +51,8 @@ async function smoke(browser) {
       assert.equal(await evaluate('selected_operation'), 'move');
     }
   }
+  await pressKey('Tab');
+  assert.ok(await evaluate('document.activeElement.matches("[data-settings-open]:focus-visible")'));
   await pointerClick('#guide_hover_initial_mask', { xFraction: 0.98 });
   assert.deepEqual(await evaluate('openedTutorials'), [pathToFileURL(path.resolve(__dirname, '../docs/game-guide.pdf')).href]);
   await pointerClick('#skip_game_hover_initial_mask');

@@ -89,7 +89,6 @@
 </head>
 
   <body ondragstart='return false' oncontextmenu='cancel_target_selection(); return false'>
-    <div class="button-group" data-settings-host></div>
     <audio id="audioPlayer" src="assets/audio/war-chess1.mp3" preload="auto"></audio>
     <main id="battle-stage">
       <div id= "board"></div>
@@ -114,6 +113,7 @@
         <button type="button" class="battle-control" id="back_to_map_mask" onclick="window.location.href = '../map/index.html'"
           title="返回大地图（不保存本场战役获得的经验，但保留成就和隐藏线索）"><img src="assets/images/ui/back-to-map.png" width="32" height="32" alt="返回大地图"></button>
         <button type="button" class="battle-control" id="check_mission_info_mask" title="回顾任务目标" aria-haspopup="dialog" aria-controls="task_book"><img src="assets/images/ui/check-mission-info.png" width="32" height="32" alt="回顾任务目标"></button>
+        <div data-settings-host></div>
       </div>
       <div id = 'mask'></div>
     </main>

@@ -39,6 +39,26 @@ async function smoke({ open, page, evaluate, pressKey, pointerClick, cdp, until 
   assert.deepEqual(await evaluate('[battleRoster.all.get(current_act_unit).x, battleRoster.all.get(current_act_unit).y]'),
     destination.id.split('_').map(Number));
 
+  for (const [width, height] of [[1366, 650], [1280, 720], [1024, 650], [600, 500]]) {
+    await resize(width, height);
+    await until('board resized', () => evaluate(`Math.abs(document.getElementById('board').getBoundingClientRect().width
+      - Math.min(1280, ${width}, ${height} * 1280 / 720)) < 1`));
+    await pointerClick('#hover_initial_mask_0_18');
+    await pointerClick('#hover_initial_mask_0_19');
+    // At 1280px the old gear missed the cell center but covered its left half.
+    await pointerClick('#hover_initial_mask_0_19', {xFraction: 0.1});
+    const gear = '#battle-toolbar [data-settings-open]';
+    assert.ok(await evaluate(`(() => {
+      const button = document.querySelector('${gear}')?.getBoundingClientRect();
+      const bar = document.getElementById('UI').getBoundingClientRect();
+      return button && button.top >= bar.top && button.bottom <= bar.bottom && button.left >= bar.left && button.right <= bar.right;
+    })()`), `Settings must fit inside the battle toolbar at ${width}×${height}`);
+    await pointerClick(gear);
+    assert.equal(await evaluate('document.getElementById("game-settings").matches(":modal")'), true);
+    await pointerClick('[data-settings-close]');
+    assert.equal(await evaluate('document.getElementById("game-settings").open'), false);
+  }
+
   // Fractional tile sizes used to leave single-pixel gaps even when click targets aligned.
   await resize(902, 762);
   await until('fractionally scaled board', () => evaluate("Math.abs(document.getElementById('board').getBoundingClientRect().width - 902) < 1"));
