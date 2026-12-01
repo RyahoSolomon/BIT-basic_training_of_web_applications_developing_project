@@ -287,6 +287,19 @@
             return { unlocked };
         }
 
+        function unlockAchievement(id) {
+            const achievements = readAchievements();
+            if (!Object.hasOwn(achievements, id)) fail('INVALID_STORY_EFFECT', '未知的成就。');
+            if (achievements[id] === 1) return false;
+            if (storage.getItem('current') !== null) {
+                return applyStoryEffects([{type: 'achievement', id}]).unlocked.includes(id);
+            }
+            // Ending pages can also be opened directly, before a game has started.
+            achievements[id] = 1;
+            writeAtomically([['testachievement', JSON.stringify(achievements)]]);
+            return true;
+        }
+
         function renamePlayer(raw) {
             const name = playerName(raw, 'INVALID_NAME');
             const saved = storage.getItem(SAVE_KEY);
@@ -323,6 +336,7 @@
             isBattleCurrent: guarded(isBattleCurrent),
             saveBattleVictory: guarded(saveBattleVictory),
             applyStoryEffects: guarded(applyStoryEffects),
+            unlockAchievement: guarded(unlockAchievement),
             hasSave: guarded(() => {
                 try { decodeSave(storage.getItem(SAVE_KEY)); return true; }
                 catch (error) {

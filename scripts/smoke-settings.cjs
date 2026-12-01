@@ -2,7 +2,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { setTimeout: delay } = require('node:timers/promises');
 const { withBrowser } = require('./smoke-browser.cjs');
 const { startGame } = require('./smoke-player-helpers.cjs');
 
@@ -144,7 +143,10 @@ async function smoke({ evaluate, pointerClick: click, page, open, cdp, until }) 
     assert.equal(await evaluate('document.querySelector(".settings-status").textContent'), '存档已保存为' + filename);
     const downloaded = JSON.parse(await fs.readFile(path.join(downloads, filename), 'utf8'));
     assert.deepEqual(withoutTimestamp(downloaded), withoutTimestamp(expected));
-    assert.deepEqual(await fs.readdir(downloads), [filename], 'One click must produce one save file');
+    await until('one completed save file after browser download cleanup', async () => {
+      const files = await fs.readdir(downloads);
+      return files.length === 1 && files[0] === filename;
+    });
     await click('[data-menu-leave]');
     await page(menu);
     assert.deepEqual(withoutTimestamp(await evaluate('JSON.parse(localStorage.getItem("game.save"))')),
@@ -181,12 +183,12 @@ async function smoke({ evaluate, pointerClick: click, page, open, cdp, until }) 
       assert.equal(await evaluate('document.querySelector("video[data-music-volume]").volume'), 0.35);
       assert.equal(await evaluate('document.querySelector("video[data-music-volume]").muted'), false);
       if (ending === 'true-ending-first') {
-        await evaluate('Shutoff()');
-        await delay(5200);
+        await until('true ending achievement', () => evaluate('!document.querySelector(".story-achievement-backdrop").hidden'), 15000);
+        await click('.story-achievement-confirm');
+        await until('true ending credits', () => evaluate('getComputedStyle(document.querySelector(".video-container")).display === "block"'));
         assert.equal(await evaluate('document.getElementById("audioPlayer").dataset.musicSuspended'), 'true',
           'Starting the credits did not suspend the ending background music');
         assert.equal(await evaluate('document.getElementById("audioPlayer").paused'), true);
-        assert.equal(await evaluate('getComputedStyle(document.querySelector(".video-container")).display'), 'block');
       }
       await panel();
       await toggle('music');

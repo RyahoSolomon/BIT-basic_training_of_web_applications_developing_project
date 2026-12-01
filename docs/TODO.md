@@ -44,11 +44,11 @@
 
   相关位置：[战斗工具栏样式](../game/battle/styles/ui.css)、[战斗页面](../game/battle/index.html)、[小窗口交互测试](../scripts/smoke-small-window.cjs)。
 
-- [ ] **07 · 修复首次真结局页刷新后重复解锁成就**
+- [x] **07 · 修复首次真结局页刷新后重复解锁成就**
 
-  该页先把已解锁标记清零，再重新解锁。主要影响首次结局页刷新、重新进入；普通再次通关已有另外的页面分流。仅在首次获得时弹成就提示，并让后续结局演出与是否弹成就分离。
+  首次达成真结局时立即保存成就，结局文字播完后弹出提示，确认后进入片尾。刷新或重新进入首通页会在文字播完后直接进入片尾。再次通关仍进入重玩结局页。
 
-  相关位置：[首次真结局](../game/story/chapter-6/true-ending-first.html)、[结局分流](../game/battle/results/level-extra/win.html)。
+  相关位置：[首次真结局](../game/story/chapter-6/true-ending-first.html)、[结局分流](../game/battle/results/level-extra/win.html)、[结局导航回归](../scripts/smoke-navigation.cjs)。
 
 ## 战棋操作与反馈
 

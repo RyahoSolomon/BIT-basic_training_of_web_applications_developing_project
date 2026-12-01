@@ -25,7 +25,7 @@
             <p class="story-achievement-heading">解锁成就</p>
             <h2 class="story-achievement-title">神所创造的世界 并非完美</h2>
             <p class="story-achievement-description">达成真结局</p>
-            <button type="button" class="story-achievement-confirm" onclick="Shutoff()">确认</button>
+            <button type="button" class="story-achievement-confirm">确认</button>
         </div>
     </div>
     <div class="container">
@@ -46,50 +46,54 @@
     <script src="../../shared/scripts/audio.js"></script>
     <script>
         const awardBackdrop = document.querySelector('.story-achievement-backdrop');
-        function Shutoff(){
-            awardBackdrop.hidden = true;
-            setTimeout(()=>{
-                document.querySelector(".container").style.display = "none";
-                document.querySelector("body").style.backgroundImage = "none";
-                document.getElementById("text114").style.opacity = 1;
-                setTimeout(()=>{
-                    document.getElementById("text114").style.opacity = 0;
-                    console.log(document.getElementById("text114"));
-                    const video = document.getElementById('cast');
-                    setTimeout(()=>{
-                        const music = document.getElementById('audioPlayer');
-                        music.dataset.musicSuspended = 'true';
-                        music.pause();
-                        document.querySelector('.video-container').style.display = "block";
-                        video.play().catch(function(error) {
-                            console.error("视频自动播放失败:", error);
-                        });
-                    },1000);
-                    video.addEventListener('ended', function() {  
-                        window.location.href = '../../pages/menu.html';
-                    });
-                },3000);
-                
-                
-            },1000);
+        const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+        async function playEndingCredits() {
+            const title = document.getElementById('text114');
+            await wait(1000);
+            document.querySelector('.container').style.display = 'none';
+            document.body.style.backgroundImage = 'none';
+            title.style.opacity = '1';
+            await wait(3000);
+            title.style.opacity = '0';
+            await wait(1000);
+
+            const music = document.getElementById('audioPlayer');
+            music.dataset.musicSuspended = 'true';
+            music.pause();
+            const video = document.getElementById('cast');
+            document.querySelector('.video-container').style.display = 'block';
+            video.addEventListener('ended', () => {
+                window.location.href = '../../pages/menu.html';
+            }, { once: true });
+            video.play().catch(error => console.warn('视频自动播放失败:', error));
         }
-        function achieve(){
-            awardBackdrop.hidden = false;
-            awardBackdrop.querySelector('button').focus();
-        }
-        window.onload = function (){
-            var username = window.localStorage.username;
-            var achievement = window.localStorage.getItem(username + 'achievement');
-            achievement = JSON.parse(achievement);
-            achievement['ach6'] = 0;
-            if(achievement['ach6'] == 0){
-                setTimeout(achieve,10000);
+
+        window.addEventListener('load', async () => {
+            let showAward = false;
+            try {
+                showAward = GameProgress.unlockAchievement('ach6');
+            } catch (error) {
+                console.warn('真结局成就保存失败', error);
             }
-            achievement['ach6'] = 1;
-            localStorage.setItem(username + 'achievement',JSON.stringify(achievement));
-        }
-
-
+            const confirm = awardBackdrop.querySelector('button');
+            const dismissed = new Promise(resolve => {
+                confirm.addEventListener('click', resolve, { once: true });
+                window.addEventListener('pagehide', () => {
+                    // A cached page may return during the text or with the award still open.
+                    showAward = false;
+                    resolve();
+                }, { once: true });
+            });
+            await wait(10000);
+            if (showAward) {
+                awardBackdrop.hidden = false;
+                confirm.focus();
+                await dismissed;
+                awardBackdrop.hidden = true;
+            }
+            await playEndingCredits();
+        }, { once: true });
     </script>
 </body>
 </html>

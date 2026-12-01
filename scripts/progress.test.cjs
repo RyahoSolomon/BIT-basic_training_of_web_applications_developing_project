@@ -319,6 +319,14 @@ test('repeated story achievements report only newly unlocked IDs, including lega
   assert.equal(JSON.parse(storage.getItem(SAVE_KEY)).endingFlag, 0);
 });
 
+test('opening an ending directly remembers its achievement without creating a game save', () => {
+  const { storage, store } = setup({testachievement: encoded({...lockedAchievements, ach1: true})});
+  assert.equal(store.unlockAchievement('ach6'), true);
+  assert.equal(createStore(storage).unlockAchievement('ach6'), false);
+  assert.deepEqual(JSON.parse(storage.getItem('testachievement')), {...lockedAchievements, ach1: 1, ach6: 1});
+  assert.equal(storage.getItem(SAVE_KEY), null);
+});
+
 test('invalid story effects and missing or corrupt progress never partially apply a choice', () => {
   const { storage, store } = setup();
   expectUnchanged(storage, () => store.applyStoryEffects([{type: 'setFlag', value: 1}]), 'NO_PROGRESS');

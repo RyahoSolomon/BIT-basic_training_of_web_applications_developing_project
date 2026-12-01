@@ -274,12 +274,58 @@ async function smoke({ pressKey, evaluate, click, pointerClick, page, open, cdp,
   await resources('hidden-clue branch');
 
   await reset();
-  await open('game/battle/results/level-extra/win.html');
-  await click('#confirm');
-  await page('game/story/chapter-6/true-ending-first.html');
-  assert.equal(await evaluate('JSON.parse(localStorage.getItem(localStorage.username + "achievement")).ach6'), 1);
-  await open('game/battle/results/level-extra/win.html');
-  await click('#confirm');
+  const finalVictory = 'game/battle/results/level-extra/win.html';
+  const firstEnding = 'game/story/chapter-6/true-ending-first.html';
+  const beforeEnding = await evaluate(`(() => {
+    const achievements = JSON.parse(localStorage.testachievement);
+    achievements.ach4 = 1;
+    localStorage.testachievement = JSON.stringify(achievements);
+    return GameProgress.saveAuto().achievements;
+  })()`);
+  assert.equal(beforeEnding.ach6, 0);
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    if (location.pathname.endsWith('/true-ending-first.html')) {
+      const schedule = window.setTimeout;
+      window.setTimeout = (callback, ms, ...args) => schedule(callback, ms / 5, ...args);
+    }
+  ` });
+  const awardVisible = '!document.querySelector(".story-achievement-backdrop").hidden';
+  const creditsVisible = 'getComputedStyle(document.querySelector(".video-container")).display !== "none"';
+  async function checkEndingSave() {
+    const expected = { ...beforeEnding, ach6: 1 };
+    const copies = await evaluate(`[JSON.parse(localStorage.testachievement),
+      JSON.parse(localStorage.getItem("game.save")).achievements]`);
+    assert.deepEqual(copies, [expected, expected], 'Only the true-ending award changes in both copies');
+  }
+  async function checkCredits() {
+    await until('true-ending credits visible', async () => {
+      const [award, credits] = await evaluate(`[${awardVisible}, ${creditsVisible}]`);
+      assert.equal(award, false, 'Credits must proceed without another achievement prompt');
+      return credits;
+    }, 22000);
+    assert.equal(await evaluate('document.getElementById("audioPlayer").paused'), true);
+    await checkEndingSave();
+  }
+  await open(finalVictory);
+  await pointerClick('#confirm');
+  await page(firstEnding);
+  await until('first true-ending award', () => evaluate(awardVisible));
+  await checkEndingSave(); // Check before navigation can trigger the generic pagehide save.
+  assert.equal(await evaluate(creditsVisible), false);
+  await pointerClick('.story-achievement-confirm');
+  await checkCredits();
+
+  const {frameTree} = await cdp.send('Page.getFrameTree');
+  await cdp.send('Page.reload');
+  await until('new true-ending document after refresh', async () =>
+    (await cdp.send('Page.getFrameTree')).frameTree.frame.loaderId !== frameTree.frame.loaderId);
+  await page(firstEnding);
+  await checkCredits(); // Already unlocked: proceed without clicking the award.
+  await open('game/pages/menu.html');
+  await open(firstEnding);
+  await checkCredits();
+  await open(finalVictory);
+  await pointerClick('#confirm');
   await page('game/story/chapter-6/true-ending.html');
   await resources('replayed true ending');
   console.log('PASS  hidden-clue branch and first/replayed true endings');
