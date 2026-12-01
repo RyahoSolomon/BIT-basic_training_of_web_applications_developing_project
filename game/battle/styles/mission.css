@@ -2,12 +2,13 @@
 
 .battle-overlay {
   position: absolute;
-  inset: 0 auto auto max(0px, calc((100% - 1280px) / 2));
+  inset: 0 0 auto;
   width: 1280px;
   height: 720px;
   max-width: none;
   max-height: none;
-  margin: 0;
+  margin: 0 auto;
+  zoom: var(--battle-scale, 1);
   padding: 0;
   border: 0;
   background: transparent;

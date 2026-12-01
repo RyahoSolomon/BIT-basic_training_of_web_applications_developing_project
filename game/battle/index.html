@@ -1,6 +1,7 @@
 <html>
   <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="../shared/scripts/profile.js"></script>
     <script src="../shared/scripts/preferences.js"></script>
     <script src="../shared/scripts/progress.js"></script>
@@ -90,30 +91,32 @@
   <body ondragstart='return false' oncontextmenu='self.event.returnValue=false'>
     <div class="button-group" data-settings-host></div>
     <audio id="audioPlayer" src="assets/audio/war-chess1.mp3" preload="auto"></audio>
-    <div id= "board"></div>
-    <div id = 'UI'>
-      <img id = "round_info" src = "assets/images/ui/round-info.png">
-      <a id = "round_info_text">0</a>
-      <div id = "announcement_board">
-        <div id = "announcement"></div>
+    <main id="battle-stage">
+      <div id= "board"></div>
+      <div id = 'UI'>
+        <img id = "round_info" src = "assets/images/ui/round-info.png">
+        <a id = "round_info_text">0</a>
+        <div id = "announcement_board">
+          <div id = "announcement"></div>
+        </div>
       </div>
-    </div>
-    <div id = 'items'></div>
-    <div id = 'units'></div>
-    <div id = 'selected_box'></div>
-    <div id = 'hover_mask'></div>
-    <div id = 'hover_initial_mask'></div>
-    <div id="operation_hover_initial_mask" role="group" aria-label="战斗行动" tabindex="-1"></div>
-    <div id="battle-toolbar">
-      <button type="button" class="battle-control" id="skip_game_hover_initial_mask" onclick="win()"
-        title="跳过游戏：自动获得游戏胜利，但有可能错过关键剧情和隐藏结局触发。"><img src="assets/images/ui/skip-game.png" width="52" height="32" alt="跳过游戏"></button>
-      <button type="button" class="battle-control" id="guide_hover_initial_mask" onclick="window.open('../../docs/game-guide.pdf')"
-        title="查看教程"><img src="assets/images/ui/guide.png" width="52" height="32" alt="查看教程"></button>
-      <button type="button" class="battle-control" id="back_to_map_mask" onclick="window.location.href = '../map/index.html'"
-        title="返回大地图（不保存本场战役获得的经验，但保留成就和隐藏线索）"><img src="assets/images/ui/back-to-map.png" width="32" height="32" alt="返回大地图"></button>
-      <button type="button" class="battle-control" id="check_mission_info_mask" title="回顾任务目标" aria-haspopup="dialog" aria-controls="task_book"><img src="assets/images/ui/check-mission-info.png" width="32" height="32" alt="回顾任务目标"></button>
-    </div>
-    <div id = 'mask'></div>
+      <div id = 'items'></div>
+      <div id = 'units'></div>
+      <div id = 'selected_box'></div>
+      <div id = 'hover_mask'></div>
+      <div id = 'hover_initial_mask'></div>
+      <div id="operation_hover_initial_mask" role="group" aria-label="战斗行动" tabindex="-1"></div>
+      <div id="battle-toolbar">
+        <button type="button" class="battle-control" id="skip_game_hover_initial_mask" onclick="win()"
+          title="跳过游戏：自动获得游戏胜利，但有可能错过关键剧情和隐藏结局触发。"><img src="assets/images/ui/skip-game.png" width="52" height="32" alt="跳过游戏"></button>
+        <button type="button" class="battle-control" id="guide_hover_initial_mask" onclick="window.open('../../docs/game-guide.pdf')"
+          title="查看教程"><img src="assets/images/ui/guide.png" width="52" height="32" alt="查看教程"></button>
+        <button type="button" class="battle-control" id="back_to_map_mask" onclick="window.location.href = '../map/index.html'"
+          title="返回大地图（不保存本场战役获得的经验，但保留成就和隐藏线索）"><img src="assets/images/ui/back-to-map.png" width="32" height="32" alt="返回大地图"></button>
+        <button type="button" class="battle-control" id="check_mission_info_mask" title="回顾任务目标" aria-haspopup="dialog" aria-controls="task_book"><img src="assets/images/ui/check-mission-info.png" width="32" height="32" alt="回顾任务目标"></button>
+      </div>
+      <div id = 'mask'></div>
+    </main>
     <dialog id="task_book" aria-labelledby="mission_title">
       <div class="mission-details">
         <h2 id="mission_title"></h2>
@@ -141,6 +144,12 @@
   <script src="../shared/scripts/audio.js"></script>
   <script type="text/javascript" src="scripts/audio.js"></script>
   <script>
+      function fitBattleStage() {
+        const scale = Math.min(1, window.innerWidth / 1280, window.innerHeight / 720);
+        document.documentElement.style.setProperty('--battle-scale', scale);
+      }
+      fitBattleStage();
+      window.addEventListener('resize', fitBattleStage);
       pre_load();
       start_game();
       initialize_mission_book();

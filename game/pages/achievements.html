@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="../shared/scripts/profile.js"></script>
     <script src="../shared/scripts/preferences.js"></script>
     <script src="../shared/scripts/progress.js"></script>
@@ -10,13 +11,10 @@
     <title>成就</title>
     <link rel="stylesheet" href="../shared/styles/xingkai.css">
     <style>
-        body { background: #111 url("../assets/images/background/005-huguo-palace.png") center / cover fixed; }
-        html, body {
-            height: 100%;
+        body {
+            background: #111 url("../assets/images/background/005-huguo-palace.png") center / cover fixed;
             margin: 0;
-            padding: 0;
-            width: 100%;
-            overflow: hidden;
+            padding-block: 7.5vh;
         }
         .achievement-return { margin-top: .5rem; }
         @media (hover: hover) and (pointer: fine) {
@@ -32,14 +30,11 @@
             background-color: #f0f0f0;
         }*/
         .ach_bar{
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
+            margin-inline: auto;
             justify-content: center;
             align-items: center;
-            width: 85vw;
-            height: 85vh;
+            width: 85%;
+            min-height: 85vh;
             padding: 2%;
             box-sizing: border-box;
             display: flex;
@@ -132,6 +127,9 @@
             .ach_container {
               width: 100%;
               margin: 0 0 1rem 0;
+            }
+            .exh_border {
+              margin-inline: auto;
             }
           }
     </style>

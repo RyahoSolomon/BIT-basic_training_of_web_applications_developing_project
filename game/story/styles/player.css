@@ -200,22 +200,32 @@ body > .centered-text2 {
     z-index: 2;
 }
 
-#story-player [data-story-topics] { width: min(850px, 94vw); }
-#story-player [data-story-topics] .button {
+#story-player .button-container {
+    width: min(850px, 94vw);
+    max-height: 58vh;
+    overflow-y: auto;
+}
+#story-player .button-container .button {
     width: 100%;
     min-height: 72px;
     height: auto;
+    flex-shrink: 0;
     background-size: 100% 100%;
 }
-#story-player [data-story-topics] .button-text {
+#story-player .button-container .button-text {
+    position: static;
     display: block;
     box-sizing: border-box;
     height: auto;
     margin-block: auto;
     padding: 0.4em 1em;
-    font-size: clamp(16px, 2.1vw, 28px);
+    font-size: clamp(16px, 3.8vw, 32px);
     line-height: 1.35;
     text-align: center;
+    overflow-wrap: anywhere;
+}
+#story-player [data-story-topics] .button-text {
+    font-size: clamp(16px, 2.1vw, 28px);
 }
 .story-choice-hint { white-space: nowrap; }
 

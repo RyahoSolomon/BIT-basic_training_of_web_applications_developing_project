@@ -7,3 +7,10 @@ body
   -webkit-user-select: none;
   user-select: none;
 }
+
+#battle-stage {
+  width: 1280px;
+  height: 720px;
+  margin: 0 auto;
+  zoom: var(--battle-scale, 1);
+}

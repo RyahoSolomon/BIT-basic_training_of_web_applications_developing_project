@@ -1,11 +1,13 @@
 #board
 {
+  position: relative;
   width: 1280;
   height: 576;
   margin:auto;
 }
 .block
 {
+  position: absolute;
   width: 64;
   height: 64;
 }

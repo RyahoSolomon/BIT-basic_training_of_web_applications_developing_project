@@ -26,17 +26,17 @@
 
   相关位置：[行动权限](../game/battle/scripts/turn-flow.js)、[战场对白](../game/battle/scripts/plot.js)、[成就弹窗](../game/battle/scripts/achievements-popup.js)、[任务书](../game/battle/scripts/mission-objective.js)。
 
-- [ ] **04 · 修复键盘选关可能进入错误战斗**
+- [x] **04 · 修复键盘选关可能进入错误战斗**
 
-  已复现：Tab 聚焦第二关后按 Enter，会进入第二章剧情，但战斗编号仍可能是第一关。关卡准备逻辑只绑在图片上，链接自身没有执行。统一鼠标和键盘的选关入口，确保剧情与实际战斗关卡一致。
+  地图上的关卡链接在跳转前写入战斗编号。已用 Tab 聚焦第二关并按 Enter，经过第二章剧情进入战斗，确认加载第二关地图。
 
   相关位置：[地图入口](../game/map/index.html)。
 
-- [ ] **05 · 修复小窗口下的裁切与布局溢出**
+- [x] **05 · 修复小窗口下的裁切与布局溢出**
 
-  已确认：1024px 宽时战棋需要横向滚动；800×600 时成就页底部卡片被裁掉且不能正常滚动查看；600px 宽时剧情选项仍宽 850px，两侧出界。先适配普通笔记本和缩小后的窗口：战棋与交互层同步适配，成就列表可滚动，选项随宽度收缩并允许长句换行。
+  棋盘、角色、行动栏和点击区域按窗口等比缩放。已在 1024×600 验证选格和移动，在 800×600 滚动查看最后一张成就卡片并返回主菜单，在 600px 和 320px 宽窗口验证剧情选项完整换行并可点击。
 
-  相关位置：[棋盘尺寸](../game/battle/styles/blocks.css)、[战斗界面](../game/battle/styles/ui.css)、[成就页](../game/pages/achievements.html)、[序章选项](../game/story/chapter-0/plot.css)、[第二关选项](../game/story/chapter-2/plot-after.css)。
+  相关位置：[战斗页面](../game/battle/index.html)、[成就页](../game/pages/achievements.html)、[剧情选项共用样式](../game/story/styles/player.css)、[小窗口交互测试](../scripts/smoke-small-window.cjs)。
 
 - [ ] **06 · 避免设置按钮遮住棋盘格子**
 
