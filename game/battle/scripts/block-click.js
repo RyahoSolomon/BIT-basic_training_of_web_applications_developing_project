@@ -22,7 +22,7 @@ function click_block(i,j)
       load_items();
       reset_mask();
       clear_operation_hover_mask();
-      end_turn();
+      finish_current_turn();
       return;
     }
   }
@@ -81,7 +81,7 @@ function use_ice_storm(cx, cy, damage)
   reset_mask();
   load_items();
   clear_operation_hover_mask();
-  end_turn();
+  finish_current_turn();
 }
 
 function whack(cx, cy, damage)
@@ -100,7 +100,7 @@ function whack(cx, cy, damage)
     load_items();
     reset_mask();
     clear_operation_hover_mask();
-    end_turn();
+    finish_current_turn();
     return;
   }
 }

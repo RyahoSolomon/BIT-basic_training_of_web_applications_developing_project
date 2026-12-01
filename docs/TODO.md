@@ -20,11 +20,11 @@
 
   相关位置：[技能说明](../game/battle/scripts/class-commander.js)、[范围与操作](../game/battle/scripts/operation.js)、[技能执行](../game/battle/scripts/block-click.js)。
 
-- [ ] **03 · 弹层打开时统一阻止底层战斗操作**
+- [x] **03 · 弹层打开时统一阻止底层战斗操作**
 
-  任务书已改为模态窗口，先选择移动再回顾任务时，点击暗处的可走格会保留原选格，关窗后可继续移动（见第 37 项）。剧情和成就弹层仍待逐项核对移动、攻击及技能输入。
+  任务书、战场对白和成就弹窗打开时，鼠标和键盘只能操作最上层弹窗。已验证选好移动、普攻或昆仑护体后打开弹窗，关窗后可继续原操作。攻击中解锁成就、轮末触发线索对白时，关闭最后一个弹窗后回合继续推进一次。
 
-  相关位置：[行动权限](../game/battle/scripts/turn-flow.js)、[格子操作](../game/battle/scripts/block-click.js)、[任务弹层](../game/battle/scripts/mission-objective.js)。
+  相关位置：[行动权限](../game/battle/scripts/turn-flow.js)、[战场对白](../game/battle/scripts/plot.js)、[成就弹窗](../game/battle/scripts/achievements-popup.js)、[任务书](../game/battle/scripts/mission-objective.js)。
 
 - [ ] **04 · 修复键盘选关可能进入错误战斗**
 

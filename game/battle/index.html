@@ -125,8 +125,8 @@
       <p id="battle-save-message"></p>
       <button type="button" autofocus>重试保存</button>
     </dialog>
-    <div id = "achievement_popup"></div>
-    <div id = "plot"></div>
+    <dialog id="achievement_popup" class="battle-overlay" aria-labelledby="battle-achievement-title" aria-describedby="battle-achievement-content"></dialog>
+    <dialog id="plot" class="battle-overlay" aria-label="战场对白"></dialog>
     <template id="battle-dialogue">
       <button type="button" class="plot_container" title="继续对白" onclick="showNextText()">
         <span id="name_content"></span>

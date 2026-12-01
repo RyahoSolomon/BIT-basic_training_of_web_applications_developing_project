@@ -206,7 +206,9 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
       achievements.ach8 = ${victoryAlreadyUnlocked};
       localStorage.setItem(username + 'achievement', JSON.stringify(achievements));
     `);
-    await evaluate('battleRoster.all.get(3).get_hurt(1, 0); end_turn();');
+    await evaluate(`battle_turn_flow.actor = battleRoster.all.get(0);
+      selected_operation = 'attack';
+      click_block(battleRoster.all.get(3).x, battleRoster.all.get(3).y);`);
     assert.equal((await snapshot()).title, '唯我独尊', 'The killing blow achievement remains visible');
     assert.equal((await snapshot()).calls.win, 0);
     await confirmOnce();

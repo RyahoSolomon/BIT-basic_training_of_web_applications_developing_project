@@ -1,15 +1,10 @@
 let currentTextIndex = 0;
 
-// 对白遮住整条行动栏，显示期间键盘焦点也应跳过它。
-function set_battle_controls_inert(inert) {
-  document.getElementById('operation_hover_initial_mask').inert = inert;
-  document.getElementById('battle-toolbar').inert = inert;
-}
-
 function loadPlots() {
   const plot = document.getElementById('plot');
+  if (plot.open) return;
   plot.replaceChildren(document.getElementById('battle-dialogue').content.cloneNode(true));
-  set_battle_controls_inert(true);
+  open_battle_overlay(plot);
   currentTextIndex = 0;
   const dialogue = plot.querySelector('.plot_container');
   if (level === 3) {
@@ -46,10 +41,7 @@ function continue_dialogue() {
 
 function leave_dialogue() {
   const plot = document.getElementById('plot');
-  const hadFocus = plot.contains(document.activeElement);
-  plot.replaceChildren();
-  set_battle_controls_inert(false);
-  if (hadFocus) document.querySelector('#operation_hover_initial_mask button:enabled')?.focus();
+  close_battle_overlay(plot);
 }
 
 function renderPlotText(index) {

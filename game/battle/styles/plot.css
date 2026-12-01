@@ -1,12 +1,5 @@
 @import url("../../shared/styles/story-fonts.css");
 
-#plot {
-  position: relative;
-  width: 1280px;
-  height: 0;
-  margin: 0 auto;
-}
-
 .plot_container,
 .dialogue_option {
   position: absolute;
@@ -20,7 +13,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  top: -272px;
+  bottom: 0;
   left: 0;
   width: 1280px;
   height: 272px;
@@ -59,5 +52,5 @@
   background-image: url("../assets/images/mask/dialogue-option-hover-mask.png"), url("../../assets/images/ui/optional-dialogue.png");
 }
 
-#dialogue_option_1 { top: -625px; }
-#dialogue_option_2 { top: -425px; }
+#dialogue_option_1 { top: 95px; }
+#dialogue_option_2 { top: 295px; }

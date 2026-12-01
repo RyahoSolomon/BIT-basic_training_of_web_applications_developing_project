@@ -16,6 +16,19 @@ async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
     const selector = await evaluate(`'#hover_initial_mask_' + battleRoster.all.get(${id}).x + '_' + battleRoster.all.get(${id}).y`);
     await click(selector);
   }
+  async function clickBehindModal(selector) {
+    const {x, y, blocked} = await evaluate(`(() => {
+      const element = document.querySelector(${JSON.stringify(selector)});
+      const rect = element.getBoundingClientRect();
+      const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return {x, y, blocked: !!hit && !element.contains(hit)};
+    })()`);
+    assert.ok(blocked, selector + ' must be shielded from pointer input');
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await cdp.send('Input.dispatchMouseEvent', {type, x, y, button: 'left', clickCount: 1});
+    }
+  }
   async function active(id, phase = 'player') {
     await until('unit ' + id + ' in ' + phase, () => evaluate(
       `current_act_unit === ${id} && battle_turn_flow.phase === ${JSON.stringify(phase)}`));
@@ -205,7 +218,7 @@ async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
   await evaluate('document.querySelector("#skip_game_hover_initial_mask").focus()');
   assert.equal(await evaluate('document.activeElement.id'), 'dialogue_option_1', 'Covered battle buttons cannot take focus');
   await pointerClick('#dialogue_option_1', { xFraction: 0.99 });
-  assert.ok(await evaluate('!document.querySelector("#plot > *") && !current_info.hidden_clue_poison'));
+  assert.ok(await evaluate('!document.getElementById("plot").open && !current_info.hidden_clue_poison'));
   await evaluate('loadPlots()');
   await pressKey('Tab');
   assert.equal(await evaluate('document.querySelector(":focus-visible")?.id'), 'dialogue_option_2');
@@ -234,17 +247,18 @@ async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
     return {cursor: getComputedStyle(mask).cursor, selectable: mask.title.includes('点击头像切换行动角色')};
   })()`), {cursor: 'pointer', selectable: true}, 'Hover feedback must recover after closing an overlay');
   await evaluate('loadPlots()');
-  await portrait(1);
+  await clickBehindModal('#hover_initial_mask_3_2');
   assert.equal(await evaluate('current_act_unit'), 0);
   await evaluate('leave_dialogue(); achievement_popup(6)');
   assert.equal(await evaluate('document.activeElement.id'), 'achievement_confirm_button_mask');
-  await portrait(1);
+  await clickBehindModal('#hover_initial_mask_3_2');
   assert.equal(await evaluate('current_act_unit'), 0);
   await evaluate('document.getElementById("check_mission_info_mask").focus()');
-  await pressKey('Tab');
-  assert.equal(await evaluate('document.querySelector(":focus-visible")?.id'), 'achievement_confirm_button_mask');
+  assert.notEqual(await evaluate('document.activeElement.id'), 'check_mission_info_mask');
+  if (!await evaluate('document.activeElement.id === "achievement_confirm_button_mask"')) await pressKey('Tab');
+  assert.equal(await evaluate('document.activeElement.id'), 'achievement_confirm_button_mask');
   await pressKey('Space');
-  assert.ok(await evaluate('!document.querySelector("#achievement_popup > *")'));
+  assert.ok(await evaluate('!document.getElementById("achievement_popup").open'));
   await click('[data-settings-open]');
   assert.equal(await evaluate('select_player_unit(1)'), false);
   await click('[data-settings-close]');
@@ -265,6 +279,50 @@ async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
   assert.equal(await evaluate('current_act_unit'), 2);
   assert.equal(await evaluate('can_select_player_unit(0)'), false);
   console.log('PASS  overlays, suspension, dead actors and ended battles reject switching without disturbing the turn');
+
+  const boardState = () => evaluate(`({
+    actor: current_act_unit, operation: selected_operation, moved: have_moved, round,
+    units: read_battle_state().units.map(unit => [unit.x, unit.y, unit.health, unit.reinforce, unit.current_cooldown]),
+  })`);
+  for (const [action, tile] of [['move', '4_3'], ['attack', '3_2'], ['buff', '4_2']]) {
+    await startBattle(2, true);
+    if (action === 'buff') await portrait(2);
+    await click('#operation_hover_initial_mask button[data-skill="' + action + '"]');
+    const mask = '#mask img[id="' + tile + '"]';
+    const selected = await boardState();
+    assert.equal(selected.operation, action);
+
+    async function checkBlocked(dialog) {
+      assert.ok(await evaluate(`!!document.querySelector('${dialog}:modal')`));
+      await clickBehindModal(mask);
+      // A click handler queued before the dialog opened must also recheck permission.
+      await evaluate(`document.querySelector(${JSON.stringify(mask)}).click()`);
+      assert.deepEqual(await boardState(), selected, dialog + ' must preserve the selected ' + action);
+    }
+
+    await click('#check_mission_info_mask');
+    await checkBlocked('#task_book');
+    await click('#mission_confirm_button');
+    await evaluate('loadPlots()');
+    await pressKey('Escape');
+    await checkBlocked('#plot');
+    await evaluate('document.querySelector("#plot .plot_container").focus(); achievement_popup(6)');
+    await pressKey('Escape');
+    await checkBlocked('#achievement_popup');
+    await click('#achievement_confirm_button_mask');
+    assert.ok(await evaluate('document.getElementById("plot").contains(document.activeElement)'),
+      'Dismissing the achievement returns keyboard control to the underlying dialogue');
+    await checkBlocked('#plot');
+    // Use the final line of the chapter-three clue to close through its normal control.
+    await evaluate('currentTextIndex = 9');
+    await click('#plot_text_content');
+    assert.ok(await evaluate('!document.querySelector("dialog:modal") && can_player_act()'));
+    await click(mask);
+    if (action === 'move') assert.deepEqual(await evaluate('[battleRoster.all.get(0).x, battleRoster.all.get(0).y, have_moved]'), [4, 3, true]);
+    if (action === 'attack') assert.equal(await evaluate('battleRoster.all.get(1).health'), 27);
+    if (action === 'buff') assert.equal(await evaluate('battleRoster.all.get(0).reinforce'), 3);
+  }
+  console.log('PASS  mission, story and achievement dialogs shield pending moves, attacks and skills and restore them on close');
 }
 
 withBrowser(smoke).catch(error => { console.error(error.stack || error.message); process.exitCode = 1; });

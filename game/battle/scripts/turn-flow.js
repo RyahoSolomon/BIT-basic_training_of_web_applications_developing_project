@@ -11,7 +11,7 @@ const TURN_DELAY_MS = 300;
 function can_player_act() {
     return !battle_turn_flow.suspended && battle_turn_flow.phase === 'player' &&
         battle_turn_flow.actor === battleRoster.all.get(current_act_unit) && battle_turn_flow.actor.is_alive &&
-        !has_unit_acted(battle_turn_flow.actor);
+        !has_unit_acted(battle_turn_flow.actor) && !document.querySelector('dialog:modal');
 }
 
 function has_unit_acted(unit) {
@@ -21,8 +21,7 @@ function has_unit_acted(unit) {
 function can_select_player_unit(id) {
     const unit = battleRoster.all.get(id);
     return can_player_act() && !!unit && unit.is_alive && unit.commander_type === 'player' &&
-        !has_unit_acted(unit) && !document.querySelector(
-            '#plot > *, #achievement_popup > *, dialog[open]');
+        !has_unit_acted(unit);
 }
 
 function select_player_unit(id) {
@@ -93,12 +92,12 @@ function confirm(turnId) {
 }
 
 function end_turn() {
-    // 电脑行动必须经本次确认按钮继续，玩家的重复请求在等待期间无效。
     if (battle_turn_flow.suspended || !['ready', 'player'].includes(battle_turn_flow.phase)) return;
     finish_current_turn();
 }
 
 function finish_current_turn() {
+    // 已执行的攻击即使触发成就也要完成结算，弹层只推迟下一位行动。
     if (settle_battle()) return;
     battle_turn_flow.completed.add(battleRoster.all.get(current_act_unit));
     battle_turn_flow.phase = 'waiting';
@@ -119,6 +118,10 @@ function cancel_turn_wait() {
 function schedule_next_turn(delay = TURN_DELAY_MS) {
     const flow = battle_turn_flow;
     cancel_turn_wait();
+    if (flow.suspended) {
+        flow.remainingWait = delay;
+        return;
+    }
     const waitId = flow.waitId;
     const turnId = flow.id;
     flow.waitUntil = performance.now() + delay;
@@ -160,7 +163,13 @@ function set_turn_paused(reason, paused) {
     if (paused) flow.pauseReasons.add(reason);
     else flow.pauseReasons.delete(reason);
     // 只在首次暂停和最后一次恢复时处理计时器。保留选格、行动角色和电脑确认按钮。
-    if (flow.phase !== 'waiting' || flow.suspended === wasSuspended) return;
+    if (flow.suspended === wasSuspended) return;
+    if (!flow.suspended && flow.phase === 'ready') {
+        // 轮末道具可能在确定下一位行动者之前打开剧情。
+        start_turn();
+        return;
+    }
+    if (flow.phase !== 'waiting') return;
     if (flow.suspended) {
         flow.remainingWait = Math.max(0, flow.waitUntil - performance.now());
         cancel_turn_wait();
@@ -171,6 +180,22 @@ function set_turn_paused(reason, paused) {
 
 function set_mission_turn_paused(paused) {
     set_turn_paused('mission', paused);
+}
+
+function open_battle_overlay(dialog) {
+    dialog.oncancel = event => event.preventDefault();
+    set_turn_paused(dialog.id, true);
+    dialog.showModal();
+}
+
+function close_battle_overlay(dialog) {
+    if (!dialog.open) return;
+    dialog.close();
+    dialog.replaceChildren();
+    set_turn_paused(dialog.id, false);
+    if (document.activeElement === document.body && !document.querySelector('dialog:modal')) {
+        document.querySelector('#operation_hover_initial_mask button:enabled')?.focus();
+    }
 }
 
 window.addEventListener('pagehide', () => set_turn_paused('page', true));

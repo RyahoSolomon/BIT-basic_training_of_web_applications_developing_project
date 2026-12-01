@@ -1,10 +1,6 @@
 @import url("../../shared/styles/xingkai.css");
 #achievement_popup
 {
-  height: 0;
-  width: 1280px;
-  margin: 0 auto;
-  position: relative;
   color: rgb(130, 43, 216);
 }
 
@@ -12,7 +8,7 @@
 {
   position: absolute;
   left: 352px;
-  top: -592px;
+  top: 128px;
   background-image: url("../../assets/images/achievement-popup.png");
   width: 576px;
   height: 320px;

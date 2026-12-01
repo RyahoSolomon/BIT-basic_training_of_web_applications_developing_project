@@ -22,8 +22,9 @@ function show_next_achievement_popup()
   const entry = achievement_popup_queue[0];
   const title = get_achievement_title(entry.id);
   const content = get_achievement_content(entry.id);
-  document.getElementById("achievement_popup").innerHTML =
-    '<div id="achievement_popup_board" role="dialog" aria-labelledby="battle-achievement-title" aria-describedby="battle-achievement-content">' +
+  const dialog = document.getElementById('achievement_popup');
+  dialog.innerHTML =
+    '<div id="achievement_popup_board">' +
       '<div class="achievement_display_container"><span class="achievement_display">成就解锁</span></div>' +
       '<div class="achievement_title_container"><span id="battle-achievement-title" class="achievement_title">' + title + '</span></div>' +
       '<div class="achievement_content_container"><span id="battle-achievement-content" class="achievement_content">' + content + '</span></div>' +
@@ -35,18 +36,15 @@ function show_next_achievement_popup()
     // 即使旧按钮或旧回调再次触发，也只能消费它自己的这一次确认。
     if(confirmed) return;
     confirmed = true;
-    const hadFocus = document.activeElement === button;
-    document.getElementById("achievement_popup").replaceChildren();
     achievement_popup_queue.shift();
     if(achievement_popup_queue.length > 0) show_next_achievement_popup();
+    else close_battle_overlay(dialog);
     if(typeof entry.onConfirm === 'function') entry.onConfirm();
     while(achievement_popup_queue.length === 0 && achievement_popup_waiters.length > 0) {
       achievement_popup_waiters.shift()();
     }
-    if (hadFocus && document.activeElement === document.body) {
-      document.querySelector("#operation_hover_initial_mask button:enabled")?.focus();
-    }
   };
+  if(!dialog.open) open_battle_overlay(dialog);
   button.focus();
 }
 

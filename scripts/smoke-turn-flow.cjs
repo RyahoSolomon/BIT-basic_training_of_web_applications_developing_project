@@ -31,8 +31,8 @@ async function smoke({ evaluate, pointerClick, pressKey, page, open, until, cdp 
     await open(battlePage);
   }
 
-  async function startBattle(extra = '', current = 0) {
-    await openBattle(1);
+  async function startBattle(extra = '', level = 1) {
+    await openBattle(level);
     await click('#mission_confirm_button');
     await until('playable board', () => evaluate('can_player_act()'));
     await evaluate(`(() => {
@@ -44,7 +44,7 @@ async function smoke({ evaluate, pointerClick, pressKey, page, open, until, cdp 
       round = 3;
       ${extra}
 
-      current_act_unit = ${current};
+      current_act_unit = 0;
       initial_board();
       Math.random = () => 0;
       start_turn();
@@ -151,6 +151,25 @@ async function smoke({ evaluate, pointerClick, pressKey, page, open, until, cdp 
   assert.deepEqual(await state(), resumed, 'Resume must hand off only once');
   console.log('PASS  the waiting turn resumes once after both the mission book and page suspension have cleared');
 
+  await startBattle(`
+    achievements.ach3 = false;
+    Object.assign(battleRoster.add(new YeDai()), {x: 4, y: 2, health: 1, armor: 0});
+  `);
+  await click('#operation_hover_initial_mask button[data-skill="attack"]');
+  await click('#mask img[id="4_2"]');
+  assert.ok(await evaluate('achievements.ach3 && !battleRoster.all.get(2).is_alive'));
+  await afterDelay();
+  assert.deepEqual(await evaluate(`[!!document.querySelector('#achievement_confirm_button_mask'),
+    current_act_unit, can_player_act()]`), [true, 0, false],
+    'An achievement earned by the attack must hold the handoff until acknowledged');
+  await click('#achievement_confirm_button_mask');
+  await until('enemy confirmation after the achievement', () => evaluate(
+    'current_act_unit === 1 && battle_turn_flow.phase === "confirmation"'));
+  const enemyTurn = await state();
+  await afterDelay();
+  assert.deepEqual(await state(), enemyTurn, 'Acknowledging the achievement cannot also confirm the AI action');
+  console.log('PASS  an attack that unlocks an achievement finishes and hands off exactly once');
+
   await startBattle();
   await evaluate('selected_move(0); click_block(4, 2); start_turn();');
   assert.equal(await evaluate('have_moved'), true, 'Repeated start cannot restore the movement allowance');
@@ -217,10 +236,11 @@ async function smoke({ evaluate, pointerClick, pressKey, page, open, until, cdp 
     battleRoster.recordDeath(battleRoster.all.get(1));
     battleRoster.all.get(1).health = 0;
     battleRoster.all.get(3).AI_type = 'wait';
+    items.push(Object.assign(new Diary(), {x: 4, y: 1}));
     window.roundCalls = 0;
     const originalEndRound = end_round;
     end_round = () => { roundCalls++; return originalEndRound(); };
-  `);
+  `, 2);
   await evaluate('selected_skip(); end_turn();');
   await until('skip deceased player', () => evaluate('current_act_unit === 2 && battle_turn_flow.phase === "player"'));
   assert.equal(await evaluate('roundCalls'), 0);
@@ -229,11 +249,17 @@ async function smoke({ evaluate, pointerClick, pressKey, page, open, until, cdp 
   await evaluate('window.roundConfirmation = document.getElementById("operation_hover_initial_mask_0");');
   await click('#operation_hover_initial_mask_0');
   await evaluate('roundConfirmation.click();');
+  await until('diary found at the round boundary', () => evaluate('current_info.hidden_clue_god && !!document.querySelector("#plot .plot_container")'));
+  await afterDelay();
+  assert.deepEqual(await evaluate('[can_player_act(), round, roundCalls, battleRoster.all.get(0).health]'),
+    [false, 4, 1, 8], 'Round effects run once while the diary holds the next turn');
+  for (let i = 0; i < 10; i++) await click('#plot .plot_container');
   await until('first unit of the next round', () => evaluate('current_act_unit === 0 && battle_turn_flow.phase === "player"'));
+  assert.ok(await evaluate('can_player_act() && !document.querySelector("#plot .plot_container")'));
   assert.deepEqual(await evaluate('({round, calls: roundCalls, health: battleRoster.all.get(0).health})'), {round: 4, calls: 1, health: 8});
   await evaluate('roundConfirmation.click();');
   assert.deepEqual(await evaluate('({round, calls: roundCalls, health: battleRoster.all.get(0).health})'), {round: 4, calls: 1, health: 8});
-  console.log('PASS  deceased units are skipped and round effects execute exactly once at the boundary');
+  console.log('PASS  the diary pauses the new round; closing it restores play without repeating round effects');
 
   await startBattle(`
     battleRoster = new BattleRoster([new Goblin(), new Protagonist()]);
