@@ -73,3 +73,15 @@
 .settings-actions { width: 72%; display: flex; justify-content: space-between; margin: 3% 0 12%; }
 #game-settings .settings-actions button { width: 21%; font-size: clamp(10px, 3.75cqw, 18px); }
 #game-settings .settings-actions span { display: block; margin-top: .4em; }
+
+@media (forced-colors: none) {
+    #game-settings .settings-actions button:focus-visible {
+        outline: none;
+        box-shadow: none;
+    }
+    #game-settings .settings-actions button:focus-visible img {
+        filter: var(--button-pressed-filter, brightness(1.12))
+            drop-shadow(2px 0 #d59c48) drop-shadow(-2px 0 #d59c48)
+            drop-shadow(0 2px #d59c48) drop-shadow(0 -2px #d59c48);
+    }
+}
