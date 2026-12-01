@@ -175,7 +175,15 @@ class Player extends Commander
           onActivate = null;
         }
         const button = create_operation_button(i, icon, title, onActivate);
-        button.dataset.skill = unit.available_skills[i];
+        const skill = unit.available_skills[i];
+        button.dataset.skill = skill;
+        if (skill !== 'defend' && skill !== 'skip') {
+          button.setAttribute('aria-pressed', String(selected_operation === skill));
+          if (onActivate) button.onclick = () => {
+            if (selected_operation === skill) cancel_target_selection();
+            else onActivate();
+          };
+        }
         buttons.push(button);
       }
     render_operation_buttons(buttons);

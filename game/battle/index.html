@@ -88,7 +88,7 @@
     <link rel="stylesheet" href="../shared/styles/settings.css">
 </head>
 
-  <body ondragstart='return false' oncontextmenu='self.event.returnValue=false'>
+  <body ondragstart='return false' oncontextmenu='cancel_target_selection(); return false'>
     <div class="button-group" data-settings-host></div>
     <audio id="audioPlayer" src="assets/audio/war-chess1.mp3" preload="auto"></audio>
     <main id="battle-stage">

@@ -282,13 +282,43 @@ async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
 
   const boardState = () => evaluate(`({
     actor: current_act_unit, operation: selected_operation, moved: have_moved, round,
+    phase: battle_turn_flow.phase, turn: battle_turn_flow.id,
     units: read_battle_state().units.map(unit => [unit.x, unit.y, unit.health, unit.reinforce, unit.current_cooldown]),
   })`);
   for (const [action, tile] of [['move', '4_3'], ['attack', '3_2'], ['buff', '4_2']]) {
     await startBattle(2, true);
-    if (action === 'buff') await portrait(2);
-    await click('#operation_hover_initial_mask button[data-skill="' + action + '"]');
+    const actor = action === 'buff' ? 2 : 0;
+    if (actor !== 0) await portrait(actor);
+    const button = '#operation_hover_initial_mask button[data-skill="' + action + '"]';
     const mask = '#mask img[id="' + tile + '"]';
+    const before = await boardState();
+    await click(button);
+    assert.equal(await evaluate(`document.querySelector('${button}').getAttribute('aria-pressed')`), 'true');
+    await until('loaded target mask', () => evaluate(`document.querySelector('${mask}')?.naturalWidth > 0`));
+    const point = await evaluate(`(() => {
+      const box = document.querySelector('${mask}').getBoundingClientRect();
+      return {x: box.left + box.width / 2, y: box.top + box.height / 2};
+    })()`);
+    await cdp.send('Input.dispatchMouseEvent', {type: 'mouseMoved', ...point});
+    assert.ok(await evaluate('document.querySelector("#hover_mask img") !== null'));
+    if (action === 'move') {
+      assert.ok(await evaluate('document.querySelector("#move_attack_preview img") !== null'));
+      await pressKey('Escape');
+    } else if (action === 'attack') {
+      // Right-click the ally directly under an active friendly-fire target.
+      for (const type of ['mousePressed', 'mouseReleased']) {
+        await cdp.send('Input.dispatchMouseEvent', {type, button: 'right', clickCount: 1, ...point});
+      }
+    } else {
+      await click(button);
+    }
+    assert.deepEqual(await boardState(), before, 'Cancelling ' + action + ' must not spend the action or its cooldown');
+    assert.equal(await evaluate(`document.querySelector('${button}').getAttribute('aria-pressed')`), 'false');
+    assert.equal(await evaluate('document.querySelector("#mask > *, #hover_mask > *") !== null'), false);
+    await portrait(1);
+    await active(1);
+    await portrait(actor);
+    await click(button);
     const selected = await boardState();
     assert.equal(selected.operation, action);
 
@@ -323,6 +353,7 @@ async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
     if (action === 'buff') assert.equal(await evaluate('battleRoster.all.get(0).reinforce'), 3);
   }
   console.log('PASS  mission, story and achievement dialogs shield pending moves, attacks and skills and restore them on close');
+  console.log('PASS  Escape, right-click and selecting the same skill cancel targeting and allow switching allies');
 }
 
 withBrowser(smoke).catch(error => { console.error(error.stack || error.message); process.exitCode = 1; });

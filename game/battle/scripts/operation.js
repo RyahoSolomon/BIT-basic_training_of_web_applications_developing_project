@@ -13,12 +13,32 @@ function* basic_attack_cells(unit, fromX, fromY)
   }
 }
 
+function set_target_operation(skill)
+{
+  selected_operation = skill;
+  reset_mask();
+  clear_operation_hover_mask();
+  for(const button of document.querySelectorAll('#operation_hover_initial_mask [aria-pressed]'))
+    button.setAttribute('aria-pressed', String(button.dataset.skill === skill));
+}
+
+function cancel_target_selection()
+{
+  if(!selected_operation || !can_player_act()) return false;
+  set_target_operation('');
+  return true;
+}
+
+document.addEventListener('keydown', event => {
+  if(event.key === 'Escape' && !event.repeat && !event.isComposing && !event.defaultPrevented &&
+     cancel_target_selection()) event.preventDefault();
+});
+
 function selected_attack(id)
 {
   if(!can_player_act()) return;
   const unit = battleRoster.all.get(id);
-  selected_operation = "attack";
-  reset_mask();
+  set_target_operation("attack");
   let mask_innerhtml = '';
   for(const {x, y, occupied} of basic_attack_cells(unit, unit.x, unit.y))
   {
@@ -35,7 +55,7 @@ function selected_attack(id)
 function selected_move(id)
 {
   if(!can_player_act()) return;
-  selected_operation = "move";
+  set_target_operation("move");
   const destinations = MovementRules.findReachableCells(read_field_state(), id);
   document.getElementById("mask").innerHTML = destinations.map(create_move_mask).join('') +
     '<div id="move_attack_preview" aria-hidden="true"></div>';
@@ -54,8 +74,7 @@ function create_move_mask(cell)
 function selected_defend()
 {
   if(!can_player_act()) return;
-  selected_operation = "defend";
-  reset_mask();
+  set_target_operation("");
   const unit = battleRoster.all.get(current_act_unit);
   if(unit.defending)
   {
@@ -92,8 +111,7 @@ function selected_trap()
 {
   if(!can_player_act()) return;
   const unit = battleRoster.all.get(current_act_unit);
-  selected_operation = "trap";
-  reset_mask();
+  set_target_operation("trap");
   let skill_attack = unit.attack;
   let mask_innerhtml = '';
   let skill_range = parseInt(unit.max_range);
@@ -129,8 +147,7 @@ function selected_ice_storm()
 {
   if(!can_player_act()) return;
   const unit = battleRoster.all.get(current_act_unit);
-  selected_operation = "ice_storm";
-  reset_mask();
+  set_target_operation("ice_storm");
   let mask_innerhtml = '';
   let skill_range = unit.max_range + 3;
   let skill_attack = unit.attack - 1;
@@ -161,8 +178,7 @@ function selected_whack()
 {
   if(!can_player_act()) return;
   const unit = battleRoster.all.get(current_act_unit);
-  selected_operation = "whack";
-  reset_mask();
+  set_target_operation("whack");
   let mask_innerhtml = '';
   for(let i = 0; i < height; i++)
   {
@@ -188,8 +204,7 @@ function selected_poison()
 {
   if(!can_player_act()) return;
   const unit = battleRoster.all.get(current_act_unit);
-  selected_operation = "poison";
-  reset_mask();
+  set_target_operation("poison");
   let mask_innerhtml = '';
   let skill_range = unit.max_range;
   for(let i = 0; i < height; i++)
@@ -213,8 +228,7 @@ function selected_buff()
 {
   if(!can_player_act()) return;
   const unit = battleRoster.all.get(current_act_unit);
-  selected_operation = "buff";
-  reset_mask();
+  set_target_operation("buff");
   let mask_innerhtml = '';
   for(let i = 0; i < height; i++)
   {

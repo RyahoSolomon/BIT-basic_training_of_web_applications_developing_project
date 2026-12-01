@@ -58,7 +58,7 @@ function show_move_attack_preview(x, y)
 function clear_move_attack_preview()
 {
   delete_hover_mask();
-  document.getElementById('move_attack_preview').replaceChildren();
+  document.getElementById('move_attack_preview')?.replaceChildren();
 }
 
 function clear_operation_hover_mask()
