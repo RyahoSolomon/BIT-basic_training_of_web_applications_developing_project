@@ -125,12 +125,15 @@
 
     function createStore(storage, now = () => new Date(), onSaveChanged) {
         const levelKeys = Array.from({ length: 6 }, (_, i) => 'level' + (i + 1));
-        let battleRunId;
+        let battle;
         function beginBattle() {
-            battleRunId = storage.getItem(RUN_KEY);
+            battle = {runId: storage.getItem(RUN_KEY), committed: false};
         }
         function isBattleCurrent() {
-            return battleRunId === undefined || battleRunId === storage.getItem(RUN_KEY);
+            return !battle || battle.runId === storage.getItem(RUN_KEY);
+        }
+        function requireCurrentBattle() {
+            if (!isBattleCurrent()) fail('BATTLE_REPLACED', '当前存档已更换，本场战斗已结束。');
         }
 
         const activeFields = {
@@ -189,7 +192,7 @@
                 playerName(storage.getItem('playerName'), 'INVALID_PROGRESS', true), readAchievements());
         }
 
-        function writeAtomically(entries) {
+        function writeAtomically(entries, onCommit) {
             // Prepare every value before writing. Each Web Storage write is atomic;
             // if one fails, attempt every earlier rollback, even if a rollback fails.
             const previous = entries.map(([key]) => [key, storage.getItem(key)]);
@@ -209,6 +212,7 @@
                 }
                 throw error;
             }
+            onCommit?.();
             if (onSaveChanged && entries.some(([key]) => key === SAVE_KEY)) onSaveChanged();
         }
 
@@ -236,28 +240,65 @@
             return save;
         }
 
-        function saveBattleVictory(current, achievementKeys) {
-            if (!isBattleCurrent()) fail('BATTLE_REPLACED', '当前存档已更换，本场战斗已结束。');
-            const save = capture();
-            current = validate(current, definition.current, 'INVALID_PROGRESS');
-            save.progress.current = current;
-            const levels = save.progress.levels;
-            levels[current.level] = 1;
-            const entries = [['current', JSON.stringify(current)], [levelKeys[current.level], '1']];
-            if (current.level === 4 && current.hidden_clue_god && current.hidden_clue_poison && levels[5] === 0) {
-                levels[5] = 114;
-                entries.push([levelKeys[5], '114']);
+        function withBattleExperience(current, players) {
+            const next = {...current};
+            if (!Array.isArray(players)) fail('INVALID_PROGRESS', '参战角色列表无效。');
+            for (const player of players) {
+                const key = player?.name + '_level';
+                if (!Object.hasOwn(definition.current, key)) fail('INVALID_PROGRESS', '未知的参战角色。');
+                next[key] = {level: player.level, exp: player.exp};
             }
-            if (achievementKeys.length) {
+            return validate(next, definition.current, 'INVALID_PROGRESS');
+        }
+
+        function saveBattleExperience(current, players) {
+            requireCurrentBattle();
+            const next = withBattleExperience(current, players);
+            writeAtomically([['current', JSON.stringify(next)]]);
+            return next;
+        }
+
+        function commitBattleResult({outcome, current, players = [], achievementKeys = []}) {
+            requireCurrentBattle();
+            if (battle?.committed) return {save: decodeSave(storage.getItem(SAVE_KEY)), unlocked: []};
+            if (outcome !== 'win' && outcome !== 'lose') fail('INVALID_PROGRESS', '未知的战斗结果。');
+            if (!definition.current.level.valid(current?.level) || !Array.isArray(achievementKeys)) {
+                fail('INVALID_PROGRESS', '关卡结算数据无效。');
+            }
+            const save = capture();
+            const previous = save.progress.current;
+            current = withBattleExperience({...previous, ...current}, players);
+            current.hidden_clue_god ||= previous.hidden_clue_god;
+            current.hidden_clue_poison ||= previous.hidden_clue_poison;
+            current.perfect_level_complete = previous.perfect_level_complete.map((perfect, index) =>
+                perfect || (outcome === 'win' && current.perfect_level_complete[index]));
+            save.progress.current = current;
+
+            const entries = [['current', JSON.stringify(current)]];
+            const unlocked = [];
+            if (outcome === 'win') {
+                const levels = save.progress.levels;
+                levels[current.level] = 1;
+                entries.push([levelKeys[current.level], '1']);
+                if (current.level === 4 && current.hidden_clue_god && current.hidden_clue_poison && levels[5] === 0) {
+                    levels[5] = 114;
+                    entries.push([levelKeys[5], '114']);
+                }
                 for (const key of achievementKeys) {
                     if (!Object.hasOwn(achievementsDefinition, key)) fail('INVALID_PROGRESS', '未知的通关成就。');
-                    save.achievements[key] = 1;
+                    if (!save.achievements[key]) {
+                        save.achievements[key] = 1;
+                        unlocked.push(key);
+                    }
                 }
-                entries.push(['testachievement', JSON.stringify(save.achievements)]);
+                if (unlocked.length) entries.push(['testachievement', JSON.stringify(save.achievements)]);
             }
             entries.push([SAVE_KEY, JSON.stringify(save)]);
-            writeAtomically(entries);
-            return save;
+            writeAtomically(entries, () => {
+                // Save listeners may synchronously ask to settle this battle again.
+                if (battle) battle.committed = true;
+            });
+            return {save, unlocked};
         }
 
         function applyStoryEffects(effects) {
@@ -334,7 +375,13 @@
             saveAuto: guarded(saveAuto),
             beginBattle: guarded(beginBattle),
             isBattleCurrent: guarded(isBattleCurrent),
-            saveBattleVictory: guarded(saveBattleVictory),
+            saveBattleExperience: guarded(saveBattleExperience),
+            commitBattleResult: guarded(commitBattleResult),
+            saveBattleVictory: guarded((current, achievementKeys) => commitBattleResult({
+                outcome: 'win',
+                current: validate(current, definition.current, 'INVALID_PROGRESS'),
+                achievementKeys,
+            }).save),
             applyStoryEffects: guarded(applyStoryEffects),
             unlockAchievement: guarded(unlockAchievement),
             hasSave: guarded(() => {

@@ -266,7 +266,7 @@ async function smoke({ evaluate, pointerClick, pressKey, page, open, until, cdp 
     Object.assign(battleRoster.all.get(0), {x: 4, y: 1, speed: 2, attack: 3, min_range: 1, max_range: 1});
     Object.assign(battleRoster.all.get(1), {x: 4, y: 4, health: 1, armor: 0});
     window.lossCalls = 0;
-    lose = () => { lossCalls++; };
+    show_battle_result = outcome => { if (outcome === 'lose') lossCalls++; };
   `);
   assert.deepEqual(await evaluate('({result: check_game(), calls: lossCalls, phase: battle_turn_flow.phase})'),
     {result: 2, calls: 0, phase: 'confirmation'});
@@ -280,7 +280,7 @@ async function smoke({ evaluate, pointerClick, pressKey, page, open, until, cdp 
   await startBattle();
   await evaluate(`
     window.winCalls = 0;
-    show_victory_result = () => { winCalls++; };
+    show_battle_result = outcome => { if (outcome === 'win') winCalls++; };
     end_turn();
     battleRoster.recordDeath(battleRoster.all.get(1));
     settle_battle();

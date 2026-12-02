@@ -50,8 +50,7 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
       units_display_update();
       load_items();
       window.settlementCalls = {win: 0, lose: 0, starts: 0, ids: [], writes: []};
-      show_victory_result = () => { settlementCalls.win++; };
-      lose = () => { settlementCalls.lose++; save_exp_info(); };
+      show_battle_result = outcome => { settlementCalls[outcome]++; };
       start_turn = () => { settlementCalls.starts++; };
       const popup = achievement_popup;
       achievement_popup = (id, callback) => {
@@ -252,22 +251,61 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
   assert.ok(await evaluate('document.getElementById("level-2").offsetWidth > 0'));
   console.log('PASS  saving and leaving the victory screen retains experience, unlocks and achievements on Continue');
 
-  for (const previous of [0, 1]) {
+  async function failNextSave() {
+    await evaluate(`(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'game.save') {
+          Storage.prototype.setItem = original;
+          throw new Error('Simulated storage failure');
+        }
+        return original.call(this, key, value);
+      };
+    })()`);
+  }
+
+  await startBattle(1);
+  const beforeDefeat = await evaluate(`(() => {
+    const current = JSON.parse(localStorage.current);
+    current.yedai_level = {level: 4, exp: 13};
+    localStorage.current = JSON.stringify(current);
+    return GameProgress.saveAuto();
+  })()`);
+  await failNextSave();
+  await evaluate(`(() => {
+    battleRoster = new BattleRoster([new Protagonist(), new YuanLan(), new Goblin()]);
+    for (const unit of battleRoster.all.values()) {
+      Object.assign(unit, {x: 4, y: unit.uuid + 1});
+      if (unit.commander_type === 'player') {
+        Object.assign(unit, {level: 3, exp: 20 + unit.uuid, health: 0});
+        battleRoster.recordDeath(unit);
+      }
+    }
+    end_round();
+  })()`);
+  assert.equal(await evaluate('document.querySelector("#battle-save-error:modal button")?.textContent'), '重试保存');
+  assert.deepEqual(await evaluate('GameProgress.readAuto()'), beforeDefeat, 'A failed defeat checkpoint leaves the autosave intact');
+  assert.deepEqual(await evaluate('JSON.parse(localStorage.current)'), beforeDefeat.progress.current);
+  await click('#battle-save-error button');
+  await page('game/battle/results/level-2/lose.html');
+  const defeated = await evaluate('GameProgress.readAuto()');
+  assert.deepEqual(defeated.progress.current, {
+    ...beforeDefeat.progress.current, user_level: {level: 3, exp: 20}, yuanlan_level: {level: 3, exp: 21},
+  }, 'Defeat saves deceased players and preserves the absent player');
+  assert.deepEqual(defeated.progress.levels, beforeDefeat.progress.levels);
+  assert.deepEqual(defeated.achievements, beforeDefeat.achievements);
+  await click('#confirm');
+  await page('game/map/index.html');
+  assert.deepEqual(await evaluate('GameProgress.capture().progress'), defeated.progress);
+  console.log('PASS  a failed defeat save retries before navigation and retains experience without unlocking levels');
+
+  for (const previous of [0, 114, 1]) {
     await startBattle(4);
+    if (previous === 0) await failNextSave();
     await evaluate(`(() => {
       current_info.hidden_clue_god = current_info.hidden_clue_poison = true;
       localStorage.level6 = ${previous};
       spirit_count = 8;
-      if (${previous} === 0) {
-        const original = Storage.prototype.setItem;
-        Storage.prototype.setItem = function(key, value) {
-          if (key === 'game.save') {
-            Storage.prototype.setItem = original;
-            throw new Error('Simulated storage failure');
-          }
-          return original.call(this, key, value);
-        };
-      }
       end_turn();
     })()`);
     if (previous === 0) {
@@ -276,7 +314,7 @@ async function smoke({ evaluate, pointerClick, page, open, until, withTab }) {
       await click('#battle-save-error button');
     }
     await page('game/battle/results/level-5/win.html');
-    const expected = [1, previous === 0 ? 114 : 1];
+    const expected = [1, previous === 0 ? 114 : previous];
     assert.deepEqual(await evaluate('GameProgress.readAuto().progress.levels.slice(4)'), expected);
     await click('#confirm');
     await page('game/story/chapter-5/plotb.html');

@@ -89,6 +89,75 @@ test('only a successful replacement invalidates an open battle, even for an iden
   assert.deepEqual(storage.dump(), beforeLeaving);
 });
 
+test('a victory commits the roster and new awards once; a new battle can replay the cleared chapter', () => {
+  const {storage, store} = setup();
+  const current = store.newGame('旅人').progress.current;
+  current.level = 4;
+  current.hidden_clue_god = current.hidden_clue_poison = true;
+  current.perfect_level_complete[4] = true;
+  store.unlockAchievement('ach3');
+  store.beginBattle();
+  const players = [{name: 'user', level: 3, exp: 17}, {name: 'yuanlan', level: 2, exp: 5}];
+  const {level, hidden_clue_god, hidden_clue_poison, perfect_level_complete} = current;
+  const result = {outcome: 'win', current: {level, hidden_clue_god, hidden_clue_poison, perfect_level_complete},
+    players, achievementKeys: ['ach3', 'ach4', 'ach4']};
+  const {save, unlocked} = store.commitBattleResult(result);
+  assert.deepEqual(unlocked, ['ach4']);
+  assert.deepEqual(save.progress.current, {...current, user_level: {level: 3, exp: 17}, yuanlan_level: {level: 2, exp: 5}});
+  assert.deepEqual(save.progress.levels.slice(4), [1, 114]);
+  assert.deepEqual(save.achievements, {...lockedAchievements, ach3: 1, ach4: 1});
+  assert.deepEqual(store.readAuto(), save);
+  assert.deepEqual(store.capture(), save);
+
+  // An already-committed battle must not consume this simulated write failure.
+  storage.failNextWriteTo(SAVE_KEY);
+  const replay = {...result, players: [{name: 'user', level: 4, exp: 2}], achievementKeys: ['ach1']};
+  assert.deepEqual(store.commitBattleResult(replay), {save, unlocked: []});
+  store.beginBattle();
+  expectUnchanged(storage, () => store.commitBattleResult(replay), 'STORAGE_ERROR');
+  const retried = store.commitBattleResult(replay);
+  assert.deepEqual(retried.unlocked, ['ach1']);
+  assert.deepEqual(retried.save.progress.current.user_level, {level: 4, exp: 2});
+  assert.deepEqual(store.readAuto(), retried.save);
+});
+
+test('save listeners see a completed settlement before they can request it again', () => {
+  const {storage, store} = setup();
+  store.newGame('旅人');
+  const result = {outcome: 'win', current: {level: 0}, achievementKeys: ['ach8']};
+  let notifications = 0;
+  let repeated;
+  const battle = createStore(storage, () => new Date(timestamp), () => {
+    if (++notifications === 1) repeated = battle.commitBattleResult(result);
+  });
+  battle.beginBattle();
+  const committed = battle.commitBattleResult(result);
+  assert.equal(notifications, 1);
+  assert.deepEqual(committed.unlocked, ['ach8']);
+  assert.deepEqual(repeated, {save: committed.save, unlocked: []});
+});
+
+test('a defeat checkpoints experience without clearing the chapter or granting victory awards', () => {
+  const {storage, store} = setup();
+  const current = store.newGame('旅人').progress.current;
+  Object.assign(current, {level: 4, hidden_clue_god: true, hidden_clue_poison: true});
+  storage.setItem('current', encoded(current));
+  store.beginBattle();
+  const claimedPerfect = clone(current);
+  claimedPerfect.perfect_level_complete[4] = true;
+  const result = {outcome: 'lose', current: claimedPerfect, players: [{name: 'yedai', level: 2, exp: 9}], achievementKeys: ['ach4']};
+  const {save, unlocked} = store.commitBattleResult(result);
+  assert.deepEqual(unlocked, []);
+  assert.deepEqual(save.progress.current, {...current, yedai_level: {level: 2, exp: 9}});
+  assert.deepEqual(save.progress.levels, createNewProgress().levels);
+  assert.deepEqual(save.achievements, lockedAchievements);
+  assert.deepEqual(store.readAuto(), save);
+  assert.deepEqual(store.capture(), save);
+
+  createStore(storage).importSave(encoded(advanced));
+  expectUnchanged(storage, () => store.commitBattleResult(result), 'BATTLE_REPLACED');
+});
+
 test('new game needs no account and immediately persists a complete initial save', () => {
   const { storage, store } = setup();
   assert.equal(store.hasSave(), false);

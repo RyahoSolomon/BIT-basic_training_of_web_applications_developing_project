@@ -1,6 +1,6 @@
 # 胜负与通关结算
 
-[battle-outcome-rules.js](../game/battle/scripts/battle-outcome-rules.js) 判断战斗结果与通关成就，[battle-settlement.js](../game/battle/scripts/battle-settlement.js) 应用完美通关记录、保存成就、等待确认并进入结果页。[turn-flow.js](../game/battle/scripts/turn-flow.js) 的行动结束与 [control.js](../game/battle/scripts/control.js) 的 `end_round()` 共用这一个流程。
+[battle-outcome-rules.js](../game/battle/scripts/battle-outcome-rules.js) 判定胜负、完美通关与成就。[battle-settlement.js](../game/battle/scripts/battle-settlement.js) 在终局收集参战角色的最终等级与经验，交给 [GameProgress](../game/shared/scripts/progress.js) 提交，随后处理提示和跳转。行动结束和轮末检查共用这个流程。
 
 ## 纯规则接口
 
@@ -24,7 +24,9 @@
 
 [achievements-popup.js](../game/battle/scripts/achievements-popup.js) 集中维护成就键与展示编号，`ach8` 对应编号 7 的“杀人如麻 以杀证道”。弹窗排队显示，确认先关闭当前提示，再展示下一条；旧按钮或回调再次触发不会消费下一条。伤害和升级产生的成就也加入同一队列，因此最后一击获得的“唯我独尊”等提示不会被通关成就覆盖。
 
-判胜后，`GameProgress.saveBattleVictory` 将各角色的等级与经验、完美通关记录、新解锁的通关成就和地图状态一起保存。第五关集齐两条线索时会解锁隐藏关；已通关的隐藏关保留通关状态。写入失败时留在战斗页供玩家重试。写入成功后按顺序展示成就，全部确认后进入胜利页。胜利页只展示结果和跳转后续剧情。
+`GameProgress.commitBattleResult` 在进入结果页前一并保存运行进度和正式存档。胜负都保留参战角色的最终等级与经验，包括阵亡角色。胜利还会登记通关、完美记录与新成就，第五关集齐两条线索时将隐藏关从未解锁提升为已解锁。战斗页按提交返回的顺序展示新成就，再进入对应结果页。
+
+每次进入战斗时，`beginBattle()` 记录当前存档标识并开始一次新的结算。成功后重复调用直接返回已保存的结果。写入失败会回滚，战斗页使用同一份终局数据重试。另一标签页新开游戏或导入存档后，旧战场在提交和跳转前都会检查标识，提示返回主菜单。
 
 原有回合效果顺序保持不变。行动间隔使用异步等待，单位刷新保留现有节点，详见 [回合推进与单位显示](turn-flow.md)。
 

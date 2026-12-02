@@ -22,8 +22,16 @@ function settle_battle() {
 }
 
 function win() {
-    if (battle_settlement_started) return;
-    finish_battle({ outcome: 'win', perfectLevels: current_info.perfect_level_complete, achievementKeys: [] });
+    finish_battle({ outcome: 'win' });
+}
+
+function lose() {
+    finish_battle({ outcome: 'lose' });
+}
+
+function show_battle_result(outcome) {
+    const chapter = level === 5 ? 'extra' : level + 1;
+    location.href = `results/level-${chapter}/${outcome}.html`;
 }
 
 function show_battle_save_dialog(message, label, onConfirm) {
@@ -33,6 +41,7 @@ function show_battle_save_dialog(message, label, onConfirm) {
     const button = dialog.querySelector('button');
     button.textContent = label;
     button.onclick = () => {
+        button.onclick = null;
         dialog.close();
         onConfirm();
     };
@@ -50,6 +59,7 @@ function battle_save_is_current() {
 }
 
 function finish_battle(result) {
+    if (battle_settlement_started) return;
     battle_settlement_started = true;
     // 取消尚未执行的回合推进，同时关闭战场操作入口。
     stop_turn_flow();
@@ -57,27 +67,32 @@ function finish_battle(result) {
     units_display_update();
     load_items();
 
-    if (result.outcome === 'lose') {
-        after_achievement_popups(() => { if (battle_save_is_current()) lose(); });
-        return;
-    }
-
-    const current = battle_progress_snapshot();
-    current.perfect_level_complete = result.perfectLevels;
-    function saveVictory() {
+    const settlement = {
+        outcome: result.outcome,
+        current: {
+            level,
+            hidden_clue_god: current_info.hidden_clue_god,
+            hidden_clue_poison: current_info.hidden_clue_poison,
+            perfect_level_complete: result.perfectLevels ?? current_info.perfect_level_complete,
+        },
+        players: battle_player_progress(),
+        achievementKeys: result.achievementKeys,
+    };
+    function saveResult() {
+        let committed;
         try {
-            GameProgress.saveBattleVictory(current, result.achievementKeys);
+            committed = GameProgress.commitBattleResult(settlement);
         } catch (error) {
             if (error.code === 'BATTLE_REPLACED') battle_save_is_current();
-            else show_battle_save_dialog('胜利进度保存失败。' + error.message, '重试保存', saveVictory);
+            else show_battle_save_dialog('战斗进度保存失败。' + error.message, '重试保存', saveResult);
             return;
         }
-        current_info = current;
-        for (const key of result.achievementKeys) {
+        current_info = committed.save.progress.current;
+        for (const key of committed.unlocked) {
             achievements[key] = true;
             achievement_popup(ACHIEVEMENT_IDS[key]);
         }
-        after_achievement_popups(() => { if (battle_save_is_current()) show_victory_result(); });
+        after_achievement_popups(() => { if (battle_save_is_current()) show_battle_result(result.outcome); });
     }
-    saveVictory();
+    saveResult();
 }

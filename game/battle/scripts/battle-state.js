@@ -25,6 +25,12 @@ function read_battle_state() {
     return {units: Array.from(battleRoster.all.values()), spiritCount: spirit_count, achievements};
 }
 
+function battle_player_progress() {
+    return Array.from(battleRoster.all.values())
+        .filter(unit => unit.commander_type === 'player')
+        .map(({name, level, exp}) => ({name, level, exp}));
+}
+
 function read_field_state() {
     return {map, units: Array.from(battleRoster.field)};
 }
@@ -51,7 +57,9 @@ function apply_battle_result(result) {
             if (!battle_save_is_current()) return;
             achievement_popup(ACHIEVEMENT_IDS[event.key]);
             localStorage.setItem(username + 'achievement', JSON.stringify(achievements));
-            if (event.key === 'ach7') save_exp_info();
+            if (event.key === 'ach7') {
+                current_info = GameProgress.saveBattleExperience(current_info, battle_player_progress());
+            }
         }
     });
 }
