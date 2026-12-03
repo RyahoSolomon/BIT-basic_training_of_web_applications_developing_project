@@ -294,8 +294,8 @@
 
   相关位置：[占位查询](../game/battle/scripts/movement-rules.js)、[强化规则](../game/battle/scripts/battle-rules.js)、[召唤与地形回归](../scripts/smoke-battle.cjs)、[重复施法回归](../scripts/smoke-unit-selection.cjs)。
 
-- [ ] **46 · 检查剧情源码与随游戏分发的播放器是否一致**
+- [x] **46 · 检查剧情源码与随游戏分发的播放器是否一致**
 
-  浏览器回归加载仓库内已打包的播放器。开发时漏掉构建，测试仍可能在旧代码上通过。增加独立的开发检查，按现有构建参数在内存或临时目录生成播放器，并与已提交文件比较。验收时仅修改会影响产物的源码应能检出差异，重新构建后检查通过。
+  `npm run check:story` 与正式构建共用入口和参数，在内存中生成播放器，与分发文件逐字节比较。已在独立副本中修改剧情组件和共用输入脚本，验证漏构建会报错，重新构建后通过。普通注释改动仍通过，产物缺失或被手动改动时也能检出。
 
-  相关位置：[构建和测试命令](../package.json)、[播放器源码](../src/story/player.jsx)、[分发产物](../game/generated/story-player.js)。
+  相关位置：[构建与检查脚本](../scripts/story-bundle.cjs)、[开发命令](../package.json)、[播放器源码](../src/story/player.jsx)、[分发产物](../game/generated/story-player.js)。
