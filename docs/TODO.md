@@ -224,7 +224,11 @@
 
   华文行楷已改用项目内的字体文件。第五关三个剧情页已移除重复的字体预连接，第六关真结局页已移除重复的字体样式表引用。
 
-  仍有 17 个页面通过 Google Fonts 加载字体。待核对离线时的字体回退和慢网下的文字显示，再决定哪些字体需要随项目分发。
+  系统字体方面，Windows 7 随附楷体、仿宋和黑体，Windows 10/11 将这三种字体列入可选的简体中文补充包。macOS 上的 `STKaiti` 和 `STFangsong` 也可能需要下载。主菜单和胜负标题使用的隶书，以及旧章节样式中的华文新魏，都不能作为两端默认具备的字体。简体中文正文可用 Windows 的宋体、微软雅黑和 macOS 的宋体、黑体作离线回退。[Windows 7 字体清单](https://learn.microsoft.com/en-us/typography/fonts/windows_7_font_list)、[Windows 10/11 补充字体](https://learn.microsoft.com/zh-cn/windows/deployment/windows-missing-fonts)、[Apple 字体目录](https://developer.apple.com/fonts/system-fonts/)。
+
+  在 macOS 15.7.9 的 Chrome 中阻断外网后，主菜单「开始」实际由宋体绘制，第一章地点字幕和对白分别使用本机已安装的华文楷体、华文仿宋，成就和任务标题使用项目的 `STXingkai.ttf`。另一个随仓库保存的 `IPix.ttf` 未被运行页面引用。结局页基础样式还声明了 Arial，设置标题声明了 Georgia。在本机用 Georgia 测试中英混排样文时，英数命中 Georgia，汉字由宋体绘制。
+
+  17 个页面共有 24 条 Google Fonts 样式表链接，涉及 ZCOOL KuaiLe、Zhi Mang Xing、Rochester 和 Spectral SC。第一章普通对白使用共用仿宋样式，但页头仍请求字体样式表。用本地响应模拟该样式表延迟 1.8 秒时，首次内容绘制从约 40 毫秒推迟到 1.81 秒。下一步是在 Windows 实机核对回退后的字形和断行，并确定哪些标题需要保留指定字体。
 
   相关位置：[本地行楷样式](../game/shared/styles/xingkai.css)、[战斗页](../game/battle/index.html)、[第五关剧情页](../game/story/chapter-5/plota.html)、[第六关真结局页](../game/story/chapter-6/true-ending.html)。
 
