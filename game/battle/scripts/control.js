@@ -24,10 +24,7 @@ function get_max(a, b)
 
 function living_unit_at(x, y, except = null)
 {
-  for (const unit of battleRoster.field) {
-    if (unit !== except && unit.x === x && unit.y === y) return unit;
-  }
-  return null;
+  return MovementRules.findLivingUnitAt(battleRoster.field, x, y, except);
 }
 
 function is_unit_on(x, y)
@@ -203,15 +200,7 @@ function apply_end_round_effects()
       unit.poison--;
     }
     if(!unit.is_alive) continue;
-    if(unit.reinforce > 0)
-    {
-      unit.reinforce--;
-      if(unit.reinforce == 0)
-      {
-        unit.speed--;
-        unit.attack--;
-      }
-    }
+    Object.assign(unit, BattleRules.tickReinforcement(unit));
     if(map[unit.x][unit.y] == 12) unit.get_hurt(2, null, { ignoreArmor: true });
     if(!unit.is_alive) continue;
     if(unit.commander_type == "player")

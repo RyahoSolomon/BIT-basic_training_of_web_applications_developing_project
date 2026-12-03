@@ -25,6 +25,13 @@
             .filter(({ x, y }) => isInsideMap(map, x, y) && isWalkableTerrain(map[x][y]));
     }
 
+    function findLivingUnitAt(units, x, y, except = null) {
+        for (const unit of units) {
+            if (unit.is_alive && unit !== except && unit.x === x && unit.y === y) return unit;
+        }
+        return null;
+    }
+
     function findReachableCells(state, unitId) {
         const { map, units } = state;
         const actor = units.find(unit => unit.uuid === unitId);
@@ -33,14 +40,8 @@
         if (!Number.isInteger(actor.speed)) throw new RangeError('Invalid movement speed');
         if (!actor.is_alive || actor.speed <= 0) return [];
 
-        // 每个格子只读取一次占位；死者不挡路，重叠单位沿用先出现者的占位规则。
-        const occupants = new Map();
-        for (const unit of units) {
-            if (unit.is_alive) {
-                const key = cellKey(unit.x, unit.y);
-                if (!occupants.has(key)) occupants.set(key, unit);
-            }
-        }
+        // 按格保留名单顺序，搜索时只需在该格的候选中查找存活单位。
+        const unitsByCell = Map.groupBy(units, unit => cellKey(unit.x, unit.y));
 
         const origin = { x: actor.x, y: actor.y, distance: 0 };
         const queue = [origin];
@@ -55,7 +56,7 @@
                 const key = cellKey(neighbor.x, neighbor.y);
                 if (visited.has(key)) continue;
                 visited.add(key);
-                const occupant = occupants.get(key);
+                const occupant = findLivingUnitAt(unitsByCell.get(key) ?? [], neighbor.x, neighbor.y);
                 if (occupant && occupant.side !== actor.side) continue;
 
                 const next = { ...neighbor, distance: current.distance + 1 };
@@ -67,5 +68,5 @@
         return destinations;
     }
 
-    return { findReachableCells, getWalkableNeighbors, isInsideMap, isWalkableTerrain };
+    return { findLivingUnitAt, findReachableCells, getWalkableNeighbors, isInsideMap, isWalkableTerrain };
 });

@@ -126,20 +126,7 @@ function reinforce(targetId)
   const actor = battleRoster.all.get(current_act_unit);
   const target = battleRoster.all.get(targetId);
   if (!battleRoster.field.has(target)) return;
-  target.armor = target.max_armor;
-  target.blooding = false;
-  target.poison = false;
-  target.health += 2;
-  if(target.health > target.max_health)
-  {
-    target.health = target.max_health;
-  }
-  if(target.reinforce === 0)
-  {
-    target.attack += 1;
-    target.speed += 1;
-  }
-  target.reinforce = BattleRules.REINFORCE_ROUNDS;
+  Object.assign(target, BattleRules.applyReinforcement(target));
   selected_operation = "";
   actor.current_cooldown[1] = actor.cooldown[1];
   units_display_update();

@@ -13,6 +13,28 @@
         return unit.max_range + 2;
     }
 
+    function reinforcementForRounds(unit, rounds) {
+        const wasActive = unit.reinforce > 0;
+        const isActive = rounds > 0;
+        if (wasActive === isActive) return { reinforce: rounds };
+        const change = isActive ? 1 : -1;
+        return { reinforce: rounds, attack: unit.attack + change, speed: unit.speed + change };
+    }
+
+    function applyReinforcement(unit) {
+        return {
+            ...reinforcementForRounds(unit, REINFORCE_ROUNDS),
+            armor: unit.max_armor,
+            health: Math.min(unit.health + 2, unit.max_health),
+            blooding: false,
+            poison: false,
+        };
+    }
+
+    function tickReinforcement(unit) {
+        return reinforcementForRounds(unit, Math.max(0, unit.reinforce - 1));
+    }
+
     function unitIndex(state, id) {
         const index = state.units.findIndex(unit => unit.uuid === id);
         if (index < 0) throw new RangeError('Unknown battle unit');
@@ -99,5 +121,8 @@
         return { state: next, events, died: true };
     }
 
-    return { EXPERIENCE_THRESHOLDS, REINFORCE_ROUNDS, reinforceRange, resolveDamage, gainExperience };
+    return {
+        EXPERIENCE_THRESHOLDS, REINFORCE_ROUNDS, reinforceRange, applyReinforcement, tickReinforcement,
+        resolveDamage, gainExperience,
+    };
 });

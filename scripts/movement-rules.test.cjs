@@ -116,6 +116,19 @@ test('dead allies and enemies neither block a path nor occupy its destination', 
   ]);
 });
 
+test('a fallen unit sharing a cell never hides its living occupant from movement', () => {
+  const actor = unit();
+  const fallen = unit({ uuid: 1, y: 1, side: 1, is_alive: false });
+  const occupant = unit({ uuid: 2, y: 1 });
+  for (const units of [[actor, fallen, occupant], [actor, occupant, fallen]]) {
+    const state = { map: board(1, 3), units };
+    occupant.side = 0;
+    assert.deepEqual(findReachableCells(state, 0), [{ x: 0, y: 2, distance: 2 }]);
+    occupant.side = 1;
+    assert.deepEqual(findReachableCells(state, 0), []);
+  }
+});
+
 test('switching sides and player/computer control does not change movement rules', () => {
   const state = {
     map: board(2, 4),

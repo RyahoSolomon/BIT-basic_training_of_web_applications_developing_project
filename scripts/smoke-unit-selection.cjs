@@ -140,7 +140,7 @@ async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
   console.log('PASS  moved actors can return to attack, finish in reverse order, gray once and reset next round');
 
   await startBattle(1, true);
-  await evaluate('battleRoster.all.get(0).health = 20; battleRoster.all.get(2).cooldown[1] = 1; battleRoster.all.get(2).y = 6; units_display_update()');
+  await evaluate('battleRoster.all.get(0).health = 20; battleRoster.all.get(2).cooldown[1] = 2; battleRoster.all.get(2).y = 6; units_display_update()');
   const [baseAttack, baseSpeed] = await evaluate('[battleRoster.all.get(0).attack, battleRoster.all.get(0).speed]');
   await portrait(2);
   await click('#operation_hover_initial_mask button[data-skill="buff"]');
@@ -164,6 +164,8 @@ async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
   await active(0);
   const protection = () => evaluate('[battleRoster.all.get(0).reinforce, battleRoster.all.get(0).attack, battleRoster.all.get(0).speed]');
   assert.deepEqual(await protection(), [2, baseAttack + 1, baseSpeed + 1]);
+  await evaluate('apply_end_round_effects()');
+  assert.deepEqual(await protection(), [1, baseAttack + 1, baseSpeed + 1]);
   await portrait(2);
   await click('#operation_hover_initial_mask button[data-skill="buff"]');
   await click('#mask img[id="4_2"]');
@@ -175,7 +177,7 @@ async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
   }
   await evaluate('apply_end_round_effects()');
   assert.deepEqual(await protection(), [0, baseAttack, baseSpeed]);
-  console.log('PASS  recasting protection refreshes three rounds and its single stat bonus expires exactly once');
+  console.log('PASS  recasting protection with one round left refreshes three rounds and its single stat bonus expires exactly once');
 
   await active(0);
   const shield = '#operation_hover_initial_mask button[data-skill="defend"]';
@@ -314,7 +316,10 @@ async function smoke({ evaluate, pointerClick, pressKey, open, until, cdp }) {
     }
     assert.deepEqual(await boardState(), before, 'Cancelling ' + action + ' must not spend the action or its cooldown');
     assert.equal(await evaluate(`document.querySelector('${button}').getAttribute('aria-pressed')`), 'false');
-    assert.equal(await evaluate('document.querySelector("#mask > *, #hover_mask > *") !== null'), false);
+    assert.equal(await evaluate('document.querySelector("#mask > *, #hover_mask > :not(#block_hover_mask)") !== null'), false);
+    // Once the target mask is gone, the underlying cell may show its normal hover border.
+    await cdp.send('Input.dispatchMouseEvent', {type: 'mouseMoved', x: 0, y: 0});
+    assert.equal(await evaluate('document.querySelector("#hover_mask > *") !== null'), false);
     await portrait(1);
     await active(1);
     await portrait(actor);
