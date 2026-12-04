@@ -1,6 +1,6 @@
 # 生活质量改进清单
 
-更新日期：2026-12-03。
+更新日期：2026-12-04。
 
 编号 01–36 来自体验检查，37–43 为代码审查发现的实现问题，44–46 为架构建议。完成并验证后再勾选。
 
@@ -230,7 +230,7 @@
 
   17 个页面共有 24 条 Google Fonts 样式表链接，涉及 ZCOOL KuaiLe、Zhi Mang Xing、Rochester 和 Spectral SC。第一章普通对白使用共用仿宋样式，但页头仍请求字体样式表。用本地响应模拟该样式表延迟 1.8 秒时，首次内容绘制从约 40 毫秒推迟到 1.81 秒。下一步是在 Windows 实机核对回退后的字形和断行，并确定哪些标题需要保留指定字体。
 
-  相关位置：[本地行楷样式](../game/shared/styles/xingkai.css)、[战斗页](../game/battle/index.html)、[第五关剧情页](../game/story/chapter-5/plota.html)、[第六关真结局页](../game/story/chapter-6/true-ending.html)。
+  相关位置：[字体用途与离线打包体积评估](offline-fonts.md)、[本地行楷样式](../game/shared/styles/xingkai.css)、[战斗页](../game/battle/index.html)、[第五关剧情页](../game/story/chapter-5/plota.html)、[第六关真结局页](../game/story/chapter-6/true-ending.html)。
 
 - [x] **36 · 统一按钮点击区域与键盘焦点**
 
